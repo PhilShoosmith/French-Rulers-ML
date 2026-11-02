@@ -5,6 +5,7 @@ import SearchPopup from './SearchPopup';
 import { HISTORICAL_PERIODS } from '../constants';
 import { FastForward, Rewind, Play, Pause, BookOpen, Crown, Landmark } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { getMonarchName, getMonarchContext } from '../services/contentLocalization';
 
 // A simplified card specifically for the review screen carousel following the Lord North example.
 const ReviewMonarchCard: React.FC<{ 
@@ -15,8 +16,8 @@ const ReviewMonarchCard: React.FC<{
     const { t, i18n } = useTranslation();
     const reignEndDisplay = monarch.reignEnd ?? t('present');
 
-    const displayName = i18n.language === 'fr' && monarch.nameFr ? monarch.nameFr : i18n.language === 'ja' && monarch.nameJa ? monarch.nameJa : i18n.language === 'zh' && monarch.nameZh ? monarch.nameZh : i18n.language === 'es' && monarch.nameEs ? monarch.nameEs : i18n.language === 'hi' && monarch.nameHi ? monarch.nameHi : i18n.language === 'ar' && monarch.nameAr ? monarch.nameAr : monarch.name;
-    const displayContext = i18n.language === 'fr' && monarch.contextFr ? monarch.contextFr : i18n.language === 'ja' && monarch.contextJa ? monarch.contextJa : i18n.language === 'zh' && monarch.contextZh ? monarch.contextZh : i18n.language === 'es' && monarch.contextEs ? monarch.contextEs : i18n.language === 'hi' && monarch.contextHi ? monarch.contextHi : i18n.language === 'ar' && monarch.contextAr ? monarch.contextAr : monarch.context;
+    const displayName = getMonarchName(monarch, i18n.language);
+    const displayContext = getMonarchContext(monarch, i18n.language);
 
     return (
         <div 
@@ -69,7 +70,7 @@ const ReviewMonarchCard: React.FC<{
                                 onOpenFamilyTree(monarch);
                             }}
                             className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg bg-[#251b11] hover:bg-[#382818] border border-[#5d4320] hover:border-amber-400 text-amber-400 hover:text-amber-300 transition-all text-xs font-semibold shadow-sm active:scale-95"
-                            title={monarch.house === 'Republic' ? 'Career Path' : t('viewFamilyTree')}
+                            title={monarch.house === 'Republic' ? t('presidentialCareer') : t('viewFamilyTree')}
                         >
                             {monarch.house === 'Republic' ? (
                                 <Landmark size={14} className="text-amber-400 flex-shrink-0" />
@@ -77,7 +78,7 @@ const ReviewMonarchCard: React.FC<{
                                 <Crown size={14} className="text-amber-400 flex-shrink-0" />
                             )}
                             <span className="truncate">
-                                {monarch.house === 'Republic' ? 'Career' : t('familyTree', 'Family Tree')}
+                                {monarch.house === 'Republic' ? t('presidentialCareer') : t('familyTree')}
                             </span>
                         </button>
                     ) : (
@@ -118,7 +119,7 @@ const ReviewScreen: React.FC<{
         const periodFilter = filters.period;
 
         return monarchs.filter(monarch => {
-            const displayName = i18n.language === 'fr' && monarch.nameFr ? monarch.nameFr : i18n.language === 'ja' && monarch.nameJa ? monarch.nameJa : i18n.language === 'zh' && monarch.nameZh ? monarch.nameZh : i18n.language === 'es' && monarch.nameEs ? monarch.nameEs : i18n.language === 'hi' && monarch.nameHi ? monarch.nameHi : i18n.language === 'ar' && monarch.nameAr ? monarch.nameAr : monarch.name;
+            const displayName = getMonarchName(monarch, i18n.language);
             const nameMatch = !nameFilter || displayName.toLowerCase().includes(nameFilter);
             
             const startDateMatch = (startDateFilter === null || isNaN(startDateFilter)) || monarch.reignStart >= startDateFilter;

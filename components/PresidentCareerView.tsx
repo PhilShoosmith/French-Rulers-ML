@@ -81,7 +81,7 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
                 prevPresident ? 'hover:bg-slate-700 text-slate-300' : 'text-slate-600 cursor-not-allowed'
               }`}
             >
-              ← Prev
+              ← {t('prev')}
             </button>
             <span className="text-slate-500 px-1">|</span>
             <button
@@ -91,7 +91,7 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
                 nextPresident ? 'hover:bg-slate-700 text-slate-300' : 'text-slate-600 cursor-not-allowed'
               }`}
             >
-              Next →
+              {t('next')} →
             </button>
           </div>
         </div>
@@ -112,7 +112,7 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
           >
             {allPresidents.map(m => (
               <option key={m.id} value={m.id}>
-                {getName(m)} ({m.reignStart}–{m.reignEnd ?? 'present'})
+                {getName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')})
               </option>
             ))}
           </select>
@@ -147,7 +147,7 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
                 {getTitle(selectedPresident)}
               </p>
               <div className="inline-flex items-center gap-2 mt-2 px-3 py-1 bg-slate-900/80 border border-blue-500/40 rounded-full text-xs font-mono text-blue-200">
-                <span>🇫🇷 {t('reign') || 'Term'}:</span>
+                <span>🇫🇷 {t('term') || t('reign') || 'Term'}:</span>
                 <span className="font-bold">
                   {selectedPresident.reignStart} – {selectedPresident.reignEnd ?? t('present')}
                 </span>
@@ -157,7 +157,7 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
                 <div className="mt-3 flex items-start gap-2 bg-slate-800/60 p-2.5 rounded-lg border border-slate-700">
                   <span className="text-lg">🎓</span>
                   <div className="text-xs text-slate-300">
-                    <span className="font-semibold text-slate-400 block uppercase tracking-wider mb-0.5">Education</span>
+                    <span className="font-semibold text-slate-400 block uppercase tracking-wider mb-0.5">{t('education')}</span>
                     {i18n.language === 'fr' && career.educationSummaryFr ? career.educationSummaryFr : career.educationSummary}
                   </div>
                 </div>
@@ -169,7 +169,7 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
         {/* SECTION 2: CAREER TIMELINE */}
         <div className="mt-10 relative">
           <h4 className="text-sm uppercase tracking-widest text-slate-400 font-semibold mb-6 text-center">
-            Career Path
+            {t('careerPath')}
           </h4>
           
           <div className="relative border-l-2 border-slate-700/80 ml-6 sm:ml-8 space-y-8">

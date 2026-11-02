@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Monarch } from '../types';
 import { useTranslation } from 'react-i18next';
-import { getMonarchGenealogy } from '../services/genealogyData';
+import { getLocalizedGenealogy, getMonarchName as localizeMonarchName, getMonarchTitle as localizeMonarchTitle, getMonarchContext as localizeMonarchContext } from '../services/contentLocalization';
 import { TenureHighlightsSection } from './TenureHighlightsSection';
 
 interface MonarchFamilyTreeViewProps {
@@ -24,27 +24,17 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
   }, [allMonarchs]);
 
   const genealogy = useMemo(() => {
-    return getMonarchGenealogy(selectedMonarch.id);
-  }, [selectedMonarch.id]);
+    return getLocalizedGenealogy(selectedMonarch.id, i18n.language);
+  }, [selectedMonarch.id, i18n.language]);
 
-  const getMonarchName = (m: Monarch) => {
-    if (i18n.language === 'fr' && m.nameFr) return m.nameFr;
-    if (i18n.language === 'ja' && m.nameJa) return m.nameJa;
-    if (i18n.language === 'zh' && m.nameZh) return m.nameZh;
-    if (i18n.language === 'es' && m.nameEs) return m.nameEs;
-    if (i18n.language === 'hi' && m.nameHi) return m.nameHi;
-    if (i18n.language === 'ar' && m.nameAr) return m.nameAr;
-    return m.name;
-  };
+  const getMonarchName = (m: Monarch) => localizeMonarchName(m, i18n.language);
+  const getMonarchTitle = (m: Monarch) => localizeMonarchTitle(m, i18n.language);
+  const getMonarchContext = (m: Monarch) => localizeMonarchContext(m, i18n.language);
 
-  const getMonarchTitle = (m: Monarch) => {
-    if (i18n.language === 'fr' && m.titleFr) return m.titleFr;
-    if (i18n.language === 'ja' && m.titleJa) return m.titleJa;
-    if (i18n.language === 'zh' && m.titleZh) return m.titleZh;
-    if (i18n.language === 'es' && m.titleEs) return m.titleEs;
-    if (i18n.language === 'hi' && m.titleHi) return m.titleHi;
-    if (i18n.language === 'ar' && m.titleAr) return m.titleAr;
-    return m.title;
+  const getHouseName = (house: string) => {
+    const key = `house_${house}` as any;
+    const trans = t(key);
+    return trans !== key ? trans : house;
   };
 
   // Find monarch by ID helper
@@ -84,7 +74,7 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
               }`}
               title={prevMonarch ? getMonarchName(prevMonarch) : ''}
             >
-              ← Prev
+              ← {t('prev')}
             </button>
             <span className="text-slate-500 px-1">|</span>
             <button
@@ -95,7 +85,7 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
               }`}
               title={nextMonarch ? getMonarchName(nextMonarch) : ''}
             >
-              Next →
+              {t('next')} →
             </button>
           </div>
         </div>
@@ -116,7 +106,7 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
           >
             {royalMonarchs.map(m => (
               <option key={m.id} value={m.id}>
-                {getMonarchName(m)} ({m.reignStart}–{m.reignEnd ?? 'present'}) - {m.house}
+                {getMonarchName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')}) - {getHouseName(m.house)}
               </option>
             ))}
           </select>
@@ -195,7 +185,7 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
                 <div className="w-full h-full flex items-center justify-center text-3xl">👑</div>
               )}
               <span className="absolute bottom-1 right-1 bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded shadow">
-                {selectedMonarch.house}
+                {getHouseName(selectedMonarch.house)}
               </span>
             </div>
 
@@ -210,15 +200,13 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
                 {getMonarchTitle(selectedMonarch)}
               </p>
               <div className="inline-flex items-center gap-2 mt-2 px-3 py-1 bg-slate-900/80 border border-amber-500/40 rounded-full text-xs font-mono text-amber-200">
-                <span>⚔️ {t('reign') || 'Reign'}:</span>
+                <span>⚔️ {t('reign')}:</span>
                 <span className="font-bold">
                   {selectedMonarch.reignStart} – {selectedMonarch.reignEnd ?? t('present')}
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
-                {i18n.language === 'fr' && selectedMonarch.contextFr
-                  ? selectedMonarch.contextFr
-                  : selectedMonarch.context}
+                {getMonarchContext(selectedMonarch)}
               </p>
             </div>
           </div>
@@ -252,9 +240,7 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
                           {genealogy.unions.length > 1 ? `${t('spouses')} #${uIdx + 1}` : t('spouses')}:
                         </span>
                         <h4 className="text-lg sm:text-xl font-bold text-slate-100">
-                          {i18n.language === 'fr' && union.spouse.nameFr
-                            ? union.spouse.nameFr
-                            : union.spouse.name}
+                          {union.spouse.name}
                         </h4>
                       </div>
                       {union.spouse.origin && (
@@ -307,7 +293,7 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
                               <div className="flex items-start justify-between gap-2">
                                 <span className="font-semibold text-sm text-slate-100 flex items-center gap-1.5">
                                   {isKing && <span title={t('becameMonarchBadge')}>👑</span>}
-                                  {i18n.language === 'fr' && child.nameFr ? child.nameFr : child.name}
+                                  {child.name}
                                 </span>
                                 {child.birthDeath && (
                                   <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap bg-slate-900/60 px-1.5 py-0.5 rounded border border-slate-800">
@@ -353,7 +339,7 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
         ) : (
           <div className="bg-slate-800/60 border border-slate-700 rounded-xl p-6 text-center max-w-xl mx-auto">
             <p className="text-amber-400 font-bold text-base mb-1">
-              {genealogy?.bioSummary ? 'Historical Dynasty Note' : t('noSpousesRecorded')}
+              {genealogy?.bioSummary ? t('historicalDynastyNote') : t('noSpousesRecorded')}
             </p>
             <p className="text-sm text-slate-300 leading-relaxed">
               {genealogy?.bioSummary || t('noKnownChildren')}
@@ -372,7 +358,7 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
                 <div key={idx} className="bg-slate-800/70 border border-slate-700 p-3 rounded-xl">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-sm text-slate-200">
-                      {i18n.language === 'fr' && child.nameFr ? child.nameFr : child.name}
+                      {child.name}
                     </span>
                     {child.birthDeath && (
                       <span className="text-[11px] font-mono text-slate-400">{child.birthDeath}</span>
@@ -392,3 +378,5 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
     </div>
   );
 };
+
+export default MonarchFamilyTreeView;

@@ -21,13 +21,30 @@ async function startServer() {
       const ai = new GoogleGenAI({ apiKey });
       const { prompt, targetLanguage } = req.body;
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-        config: {
-          tools: [{googleSearch: {}}],
-        },
-      });
+      const systemInstruction = targetLanguage 
+        ? `You are an expert French history scholar and biographer. You must write the entire biographical profile strictly, exclusively, and natively in ${targetLanguage}. Do not include any English words, headings, notes, or introductions. All content must be natural, fluent, native ${targetLanguage}.`
+        : undefined;
+
+      let response;
+      try {
+        response = await ai.models.generateContent({
+          model: "gemini-3.8-flash",
+          contents: prompt,
+          config: {
+            systemInstruction,
+            tools: [{googleSearch: {}}],
+          },
+        });
+      } catch (err) {
+        response = await ai.models.generateContent({
+          model: "gemini-3-flash-preview",
+          contents: prompt,
+          config: {
+            systemInstruction,
+            tools: [{googleSearch: {}}],
+          },
+        });
+      }
 
       const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || null;
 

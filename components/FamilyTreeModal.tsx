@@ -161,31 +161,31 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
   const branches = [
     {
       id: 'Capet',
-      title: t('houseOf', { house: 'Capet' }),
+      title: t('houseOf', { house: t('house_Capet', 'Capet') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Capet'),
     },
     {
       id: 'Valois',
-      title: t('houseOf', { house: 'Valois' }),
+      title: t('houseOf', { house: t('house_Valois', 'Valois') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Valois'),
     },
     {
       id: 'Bourbon',
-      title: t('houseOf', { house: 'Bourbon' }),
+      title: t('houseOf', { house: t('house_Bourbon', 'Bourbon') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Bourbon'),
     },
     {
       id: 'Bonaparte',
-      title: t('houseOf', { house: 'Bonaparte' }),
+      title: t('houseOf', { house: t('house_Bonaparte', 'Bonaparte') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Bonaparte'),
     },
     {
       id: 'Orléans',
-      title: t('houseOf', { house: 'Orléans' }),
+      title: t('houseOf', { house: t('house_Orléans', 'Orléans') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Orléans'),
     },

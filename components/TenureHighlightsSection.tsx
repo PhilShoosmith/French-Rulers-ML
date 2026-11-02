@@ -1,7 +1,7 @@
 import React from 'react';
 import { Monarch } from '../types';
 import { useTranslation } from 'react-i18next';
-import { getTenureData } from '../services/tenureData';
+import { getLocalizedTenureData } from '../services/contentLocalization';
 
 interface TenureHighlightsSectionProps {
   monarch: Monarch;
@@ -13,11 +13,10 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
   theme = 'royal'
 }) => {
   const { t, i18n } = useTranslation();
-  const isFrench = i18n.language === 'fr';
 
   const tenureData = React.useMemo(() => {
-    return getTenureData(monarch);
-  }, [monarch]);
+    return getLocalizedTenureData(monarch, i18n.language);
+  }, [monarch, i18n.language]);
 
   const isRepublic = theme === 'republic' || monarch.house === 'Republic';
 
@@ -29,11 +28,8 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
   const badgeBg = isRepublic ? 'bg-blue-500/10 text-blue-300 border-blue-500/30' : 'bg-amber-500/10 text-amber-300 border-amber-500/30';
   const colBorder = isRepublic ? 'border-blue-500/20' : 'border-amber-500/20';
 
-  const tenureYears = `${monarch.reignStart} – ${monarch.reignEnd ?? (isFrench ? 'présent' : 'present')}`;
-
-  const highlights = isFrench && tenureData.highlightsFr?.length
-    ? tenureData.highlightsFr
-    : tenureData.highlights;
+  const tenureYears = `${monarch.reignStart} – ${monarch.reignEnd ?? t('present')}`;
+  const highlights = tenureData.highlights;
 
   return (
     <div className={`mt-10 rounded-2xl bg-gradient-to-br from-slate-850 via-slate-900 to-slate-950 p-5 sm:p-7 border ${accentBorder} shadow-2xl transition-all duration-300 space-y-7`}>
@@ -43,13 +39,11 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
           <div className="flex items-center gap-2">
             <span className="text-xl sm:text-2xl">{isRepublic ? '🏛️' : '👑'}</span>
             <h3 className={`text-xl sm:text-2xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r ${headerGradient}`}>
-              {t('tenureHighlights', 'Tenure Highlights')}
+              {t('tenureHighlights')}
             </h3>
           </div>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-            {isFrench
-              ? `Temps forts historiques et dirigeants contemporains durant cette période (${tenureYears})`
-              : `Key historical milestones and contemporary world leaders in power (${tenureYears})`}
+            {t('tenureSubtitle', { years: tenureYears })}
           </p>
         </div>
 
@@ -63,7 +57,7 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
       <div>
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
           <span>📜</span>
-          <span>{t('keyEventsDuringTenure') || (isFrench ? 'Faits marquants & réalisations' : 'Key Highlights & Milestones')}</span>
+          <span>{t('keyEventsDuringTenure')}</span>
         </h4>
         <div className="grid grid-cols-1 gap-2.5">
           {highlights.map((item, idx) => (
@@ -87,12 +81,10 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
         <div className="mb-4">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
             <span>🌐</span>
-            <span>{t('whoWasInPower') || (isFrench ? 'Qui gouvernait à cette époque ? (Royaume-Uni & États-Unis)' : 'Who Was in Power at That Time (UK & US)')}</span>
+            <span>{t('whoWasInPower')}</span>
           </h4>
           <p className="text-xs text-slate-400 mt-0.5">
-            {isFrench
-              ? `Souverains et chefs de gouvernement en fonction au Royaume-Uni et aux États-Unis durant son mandat.`
-              : `Contemporary heads of state and government serving in Britain and the United States during this period.`}
+            {t('whoWasInPowerSubtitle')}
           </p>
         </div>
 
@@ -103,11 +95,11 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
               <div className="flex items-center gap-2">
                 <span className="text-lg">👑</span>
                 <span className="font-bold text-sm text-slate-100">
-                  {t('ukMonarchsTitle') || (isFrench ? 'Monarques britanniques' : 'UK Monarchs')}
+                  {t('ukMonarchsTitle')}
                 </span>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900/80 text-amber-300 border border-amber-500/20">
-                🇬🇧 UK
+                🇬🇧 {t('ukShort')}
               </span>
             </div>
 
@@ -116,17 +108,17 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
                 {tenureData.ukMonarchs.map((ldr, i) => (
                   <div key={i} className="p-2 rounded-lg bg-slate-900/60 border border-slate-700/50 flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-slate-200 truncate">
-                      {isFrench && ldr.nameFr ? ldr.nameFr : ldr.name}
+                      {ldr.name}
                     </span>
                     <span className="text-[11px] font-mono text-amber-300/90 whitespace-nowrap bg-slate-950/70 px-1.5 py-0.5 rounded border border-slate-800">
-                      {ldr.years}
+                      {ldr.years.replace('present', t('present'))}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="p-3 bg-slate-900/40 rounded-lg text-xs text-slate-400 italic text-center flex-1 flex items-center justify-center">
-                {isFrench ? 'Aucun monarque correspondant' : 'No recorded overlapping monarchs'}
+                {t('noOverlappingMonarchs')}
               </div>
             )}
           </div>
@@ -137,11 +129,11 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
               <div className="flex items-center gap-2">
                 <span className="text-lg">🏛️</span>
                 <span className="font-bold text-sm text-slate-100">
-                  {t('ukPrimeMinistersTitle') || (isFrench ? 'Premiers ministres britanniques' : 'UK Prime Ministers')}
+                  {t('ukPrimeMinistersTitle')}
                 </span>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900/80 text-sky-300 border border-sky-500/20">
-                🇬🇧 PM
+                🇬🇧 {t('pmShort')}
               </span>
             </div>
 
@@ -150,19 +142,17 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
                 {tenureData.ukPrimeMinisters.map((ldr, i) => (
                   <div key={i} className="p-2 rounded-lg bg-slate-900/60 border border-slate-700/50 flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-slate-200 truncate">
-                      {isFrench && ldr.nameFr ? ldr.nameFr : ldr.name}
+                      {ldr.name}
                     </span>
                     <span className="text-[11px] font-mono text-sky-300/90 whitespace-nowrap bg-slate-950/70 px-1.5 py-0.5 rounded border border-slate-800">
-                      {ldr.years}
+                      {ldr.years.replace('present', t('present'))}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="p-3 bg-slate-900/40 rounded-lg text-xs text-slate-400 italic text-center flex-1 flex items-center justify-center">
-                {isFrench
-                  ? (tenureData.prePmNoteFr || "Fonction non encore créée (créée en 1721).")
-                  : (tenureData.prePmNote || "Office not yet created (established 1721).")}
+                {t('prePmNote')}
               </div>
             )}
           </div>
@@ -173,11 +163,11 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
               <div className="flex items-center gap-2">
                 <span className="text-lg">🇺🇸</span>
                 <span className="font-bold text-sm text-slate-100">
-                  {t('usPresidentsTitle') || (isFrench ? 'Présidents des États-Unis' : 'US Presidents')}
+                  {t('usPresidentsTitle')}
                 </span>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 border border-emerald-500/20">
-                🇺🇸 USA
+                🇺🇸 {t('usaShort')}
               </span>
             </div>
 
@@ -186,19 +176,17 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
                 {tenureData.usPresidents.map((ldr, i) => (
                   <div key={i} className="p-2 rounded-lg bg-slate-900/60 border border-slate-700/50 flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-slate-200 truncate">
-                      {isFrench && ldr.nameFr ? ldr.nameFr : ldr.name}
+                      {ldr.name}
                     </span>
                     <span className="text-[11px] font-mono text-emerald-300/90 whitespace-nowrap bg-slate-950/70 px-1.5 py-0.5 rounded border border-slate-800">
-                      {ldr.years}
+                      {ldr.years.replace('present', t('present'))}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="p-3 bg-slate-900/40 rounded-lg text-xs text-slate-400 italic text-center flex-1 flex items-center justify-center">
-                {isFrench
-                  ? (tenureData.prePresNoteFr || "Présidence non encore établie (créée en 1789).")
-                  : (tenureData.prePresNote || "Office established in 1789 under the US Constitution.")}
+                {t('prePresNote')}
               </div>
             )}
           </div>

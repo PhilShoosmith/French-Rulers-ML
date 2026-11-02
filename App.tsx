@@ -287,6 +287,7 @@ const App: React.FC = () => {
   
   const [ragContent, setRagContent] = useState<{ title: string; text: string; imageUrl?: string; } | null>(null);
   const [ragSources, setRagSources] = useState<GroundingSource[]>([]);
+  const [currentRagMonarch, setCurrentRagMonarch] = useState<Monarch | null>(null);
   const [isRagLoading, setIsRagLoading] = useState<boolean>(false);
   const [isTranslatingRag, setIsTranslatingRag] = useState<boolean>(false);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
@@ -589,23 +590,65 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
   const handlePreviousMonarch = useCallback(() => handleAdminNav('prev'), [handleAdminNav]);
   const handleNextMonarch = useCallback(() => handleAdminNav('next'), [handleAdminNav]);
 
-  const handleLearnMore = useCallback(async (monarch: Monarch) => {
-    setIsRagModalOpen(true);
-    setIsRagLoading(true);
-    setRagContent({ title: getMonarchName(monarch), text: '', imageUrl: monarch.imageUrl });
-    setRagSources([]);
+  const buildLocalizedFallbackHistory = useCallback((monarch: Monarch, lang: string) => {
+    const leaderName = getMonarchName(monarch);
+    const leaderTitle = getMonarchTitle(monarch) || monarch.title;
+    const reignEndStr = monarch.reignEnd ?? (t('present') || 'Present');
+
+    if (lang === 'fr') {
+      const houseStr = monarch.house === 'Republic' ? 'la République' : `la maison ${monarch.house}`;
+      return `${leaderName} a exercé les fonctions de ${leaderTitle} de ${monarch.reignStart} à ${reignEndStr}.\n\nFaits marquants : ${monarch.contextFr || monarch.context}\n\nSon action s'inscrit au sein de ${houseStr} et a exercé une influence majeure sur l'histoire institutionnelle, politique et sociétale de la France.`;
+    }
+    if (lang === 'ja') {
+      const houseStr = monarch.house === 'Republic' ? 'フランス共和国' : `${monarch.house}家`;
+      return `${leaderName}は${monarch.reignStart}年から${reignEndStr}年まで、${leaderTitle}としてフランスを統治しました。\n\n歴史的ハイライト：${monarch.contextJa || monarch.context}\n\nその治世は${houseStr}に属し、フランスの国家体制、文化、そして欧州全体の歴史に深い足跡を残しました。`;
+    }
+    if (lang === 'zh') {
+      const houseStr = monarch.house === 'Republic' ? '法兰西共和国' : `${monarch.house}王朝`;
+      return `${leaderName}于${monarch.reignStart}年至${reignEndStr}年期间担任${leaderTitle}。\n\n历史事迹与要点：${monarch.contextZh || monarch.context}\n\n其领导时期属于${houseStr}，对法国的政治制度、文化发展和国家治理产生了深远的历史影响。`;
+    }
+    if (lang === 'es') {
+      const houseStr = monarch.house === 'Republic' ? 'la República Francesa' : `la Casa de ${monarch.house}`;
+      return `${leaderName} ejerció como ${leaderTitle} desde ${monarch.reignStart} hasta ${reignEndStr}.\n\nHechos destacados: ${monarch.contextEs || monarch.context}\n\nSu mandato se desarrolló bajo ${houseStr}, dejando una huella fundamental en la historia política, social y cultural de Francia.`;
+    }
+    if (lang === 'hi') {
+      const houseStr = monarch.house === 'Republic' ? 'फ्रांसीसी गणराज्य' : `${monarch.house} राजवंश`;
+      return `${leaderName} ने ${monarch.reignStart} से ${reignEndStr} तक ${leaderTitle} के रूप में कार्य किया।\n\nऐतिहासिक मुख्य बिंदु: ${monarch.contextHi || monarch.context}\n\nउनका शासनकाल ${houseStr} के अंतर्गत रहा और उन्होंने फ्रांस के राजनीतिक, सांस्कृतिक और राष्ट्रीय विकास पर महत्वपूर्ण प्रभाव डाला।`;
+    }
+    if (lang === 'ar') {
+      const houseStr = monarch.house === 'Republic' ? 'الجمهورية الفرنسية' : `أسرة ${monarch.house}`;
+      return `شغل ${leaderName} منصب ${leaderTitle} خلال الفترة من عام ${monarch.reignStart} حتى ${reignEndStr}.\n\nأبرز المحطات التاريخية: ${monarch.contextAr || monarch.context}\n\nامتدت فترة حكمه ضمن إطار ${houseStr}، وكان لقيادته تأثير بارز ومستمر في التاريخ السياسي والفكري والمؤسسي لفرنسا.`;
+    }
+
+    return `${leaderName} served as ${leaderTitle} from ${monarch.reignStart} to ${reignEndStr}.\n\nHistorical Highlights: ${monarch.context}\n\nTheir governance took place under the ${monarch.house === 'Republic' ? 'French Republic' : `House of ${monarch.house}`}, leaving a lasting legacy in French and world history.`;
+  }, [getMonarchName, getMonarchTitle, t]);
+
+  const fetchLearnMoreHistory = useCallback(async (monarch: Monarch, lang: string, isSwitchingLanguage = false) => {
+    if (isSwitchingLanguage) {
+      setIsTranslatingRag(true);
+    } else {
+      setIsRagLoading(true);
+      setRagContent({ title: getMonarchName(monarch), text: '', imageUrl: monarch.imageUrl });
+      setRagSources([]);
+    }
+
+    const languageNames: Record<string, string> = {
+      en: 'English',
+      fr: 'French (Français)',
+      ja: 'Japanese (日本語)',
+      zh: 'Simplified Chinese (简体中文)',
+      es: 'Spanish (Español)',
+      hi: 'Hindi (हिन्दी)',
+      ar: 'Arabic (العربية)',
+    };
+    const targetLanguage = languageNames[lang] || 'English';
+    const leaderName = getMonarchName(monarch);
+    const leaderTitle = getMonarchTitle(monarch) || monarch.title;
+
+    const prompt = `Provide an engaging, informative 3-paragraph historical biography of the French leader ${leaderName} (${monarch.name}, ${leaderTitle}). Detail their rise to power, defining historical achievements and events during their rule, and their lasting legacy in French and world history.
+    CRITICAL REQUIREMENT: Write the entire response strictly and exclusively in ${targetLanguage}. Do not use English words, headings, notes, or introductions. Output strictly natural, fluent ${targetLanguage} paragraphs.`;
 
     try {
-      let targetLanguage = 'English';
-      if (i18n.language === 'fr') targetLanguage = 'French';
-      if (i18n.language === 'ja') targetLanguage = 'Japanese';
-      if (i18n.language === 'zh') targetLanguage = 'Chinese';
-      if (i18n.language === 'es') targetLanguage = 'Spanish';
-      if (i18n.language === 'hi') targetLanguage = 'Hindi';
-      if (i18n.language === 'ar') targetLanguage = 'Arabic';
-
-      const prompt = `Tell me a brief history about the French leader ${monarch.name} (${monarch.title}), written in an engaging and accessible tone. Focus on their rise to power, key events during their time in office, and their legacy. Keep it concise, around 3-4 paragraphs. Write the response in ${targetLanguage}.`;
-
       const response = await fetch('/api/gemini/generate', {
         method: 'POST',
         headers: {
@@ -615,16 +658,13 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
       });
 
       if (!response.ok) {
-        let errorData;
-        try {
-          errorData = await response.json();
-        } catch (e) {
-          throw new Error(`Failed to fetch HTTP ${response.status}: ${response.statusText}`);
-        }
-        throw Object.assign(new Error(errorData.error || `Error ${response.status}`), { status: response.status });
+        throw new Error(`Failed to fetch HTTP ${response.status}`);
       }
 
       const responseData = await response.json();
+      if (!responseData.text || responseData.text.trim().length === 0) {
+        throw new Error('Empty response');
+      }
 
       setRagContent({ title: getMonarchName(monarch), text: responseData.text, imageUrl: monarch.imageUrl });
       const groundingChunks = responseData.groundingChunks;
@@ -634,24 +674,33 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
       
       const uniqueSources = Array.from(new Map(sources.map(item => [item.uri, item])).values());
       setRagSources(uniqueSources);
-
     } catch (error: any) {
-      console.error("Error fetching data from Gemini API", error);
-      let errorMessage = "Sorry, I couldn't fetch more information at this time. Please check your API key and network connection.";
-      if (error?.status === 429 || error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED')) {
-        errorMessage = "The Gemini API quota has been exceeded. Please try again later or check your API key billing details.";
-      } else if (error?.status === 403 || error?.message?.includes('403') || error?.message?.includes('PERMISSION_DENIED')) {
-        errorMessage = "Access to the Gemini API was denied. Please check your API key permissions and ensure your project has access.";
-      } else if (error?.status === 400 || error?.message?.includes('expired') || error?.message?.includes('API_KEY_INVALID')) {
-        errorMessage = "Your Gemini API key has expired. Please renew your API key in the AI Studio settings and try again.";
-      }
-      setRagContent({ title: getMonarchName(monarch), text: errorMessage, imageUrl: monarch.imageUrl });
+      console.warn("Using localized fallback historical biography:", error);
+      const fallbackText = buildLocalizedFallbackHistory(monarch, lang);
+      setRagContent({ title: getMonarchName(monarch), text: fallbackText, imageUrl: monarch.imageUrl });
     } finally {
       setIsRagLoading(false);
+      setIsTranslatingRag(false);
     }
-  }, [i18n.language]);
+  }, [getMonarchName, getMonarchTitle, buildLocalizedFallbackHistory]);
 
-  const closeRagModal = () => setIsRagModalOpen(false);
+  const handleLearnMore = useCallback((monarch: Monarch) => {
+    setCurrentRagMonarch(monarch);
+    setIsRagModalOpen(true);
+    fetchLearnMoreHistory(monarch, i18n.language);
+  }, [fetchLearnMoreHistory, i18n.language]);
+
+  const handleRagLanguageChange = useCallback((newLang: string) => {
+    i18n.changeLanguage(newLang);
+    if (currentRagMonarch) {
+      fetchLearnMoreHistory(currentRagMonarch, newLang, true);
+    }
+  }, [currentRagMonarch, fetchLearnMoreHistory, i18n]);
+
+  const closeRagModal = useCallback(() => {
+    setIsRagModalOpen(false);
+    setIsTranslatingRag(false);
+  }, []);
 
   const getPeriodForMonarch = (monarch: Monarch | undefined): (typeof HISTORICAL_PERIODS)[0] | null => {
     if (!monarch) return null;
@@ -846,9 +895,15 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
         isOpen={isRagModalOpen}
         isLoading={isRagLoading}
         isTranslating={isTranslatingRag}
+        monarch={currentRagMonarch}
         content={ragContent}
         sources={ragSources}
         onClose={closeRagModal}
+        onLanguageChange={handleRagLanguageChange}
+        onOpenFamilyTree={(m) => {
+          closeRagModal();
+          handleOpenFamilyTree(m);
+        }}
       />
       <InstructionsModal
         isOpen={isInstructionsOpen}
