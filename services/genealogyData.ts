@@ -1,13 +1,16 @@
 import { MonarchGenealogy } from '../types';
+import { prePhilipGenealogyList } from './prePhilipGenealogyData';
 
 export const monarchGenealogyList: MonarchGenealogy[] = [
+  ...prePhilipGenealogyList,
+
   // 1. Philip I (id: 201)
   {
     monarchId: 201,
     monarchName: 'Philip I',
     house: 'Capet',
     parents: {
-      father: { name: 'Henry I of France', title: 'King of the Franks' },
+      father: { name: 'Henry I of France', monarchId: 341, title: 'King of the Franks' },
       mother: { name: 'Anne of Kiev', title: 'Queen of the Franks' }
     },
     unions: [

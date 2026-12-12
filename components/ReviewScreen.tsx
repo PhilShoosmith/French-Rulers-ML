@@ -29,6 +29,7 @@ const ReviewMonarchCard: React.FC<{
                     src={monarch.imageUrl}
                     alt={`Portrait of ${displayName}`}
                     className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
                     loading="lazy"
                 />
             </div>
@@ -203,7 +204,7 @@ const ReviewScreen: React.FC<{
             const end = filters.endDate || '...';
             parts.push(`${t('date')}: ${start} – ${end}`);
         }
-        if (filters.period) parts.push(`${t('period')}: ${filters.period}`);
+        if (filters.period) parts.push(`${t('searchPeriod')}: ${t(`period_${filters.period.replace(' & ', 'And')}`, filters.period)}`);
         
         return parts.join(', ');
     };

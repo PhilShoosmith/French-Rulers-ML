@@ -28,6 +28,8 @@ interface GroundingSource {
 }
 
 const periodToGradientMap: { [key: string]: string } = {
+  'Merovingian': 'from-fuchsia-900',
+  'Carolingian': 'from-teal-800',
   'Capetian': 'from-blue-800',
   'Valois': 'from-red-800',
   'Bourbon': 'from-amber-800',

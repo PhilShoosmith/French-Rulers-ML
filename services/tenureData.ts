@@ -1,4 +1,5 @@
 import { Monarch, TenureHighlightsData, TenureLeader } from '../types';
+import { EARLY_ENGLISH_MONARCHS, PRE_PHILIP_TENURE_HIGHLIGHTS } from './prePhilipTenureData';
 
 interface HistoricalRulerEntry {
   name: string;
@@ -7,8 +8,9 @@ interface HistoricalRulerEntry {
   end: number;
 }
 
-// 1. UK Monarchs (1060 to Present)
+// 1. UK / English Monarchs & Early British Rulers (410 to Present)
 export const UK_MONARCHS: HistoricalRulerEntry[] = [
+  ...EARLY_ENGLISH_MONARCHS,
   { name: 'Edward the Confessor', nameFr: 'Édouard le Confesseur', start: 1042, end: 1066 },
   { name: 'Harold Godwinson', nameFr: 'Harold II Godwinson', start: 1066, end: 1066 },
   { name: 'William I (the Conqueror)', nameFr: 'Guillaume Ier le Conquérant', start: 1066, end: 1087 },
@@ -195,8 +197,9 @@ export const US_PRESIDENTS: HistoricalRulerEntry[] = [
   { name: 'Donald Trump (2nd term)', nameFr: 'Donald Trump (2e mandat)', start: 2025, end: 2026 }
 ];
 
-// 4. Curated Historical Highlights for ALL 60 French Monarchs and Presidents
+// 4. Curated Historical Highlights for ALL 101 French Monarchs and Presidents (420–Present)
 export const MONARCH_TENURE_HIGHLIGHTS: Record<number, { highlights: string[]; highlightsFr?: string[] }> = {
+  ...PRE_PHILIP_TENURE_HIGHLIGHTS,
   // Capetian Dynasty
   201: {
     // Philip I (1060-1108)

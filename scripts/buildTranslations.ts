@@ -135,6 +135,26 @@ async function main() {
       translations[u.name.trim()]['fr'] = u.nameFr.trim();
     }
   }
+  for (const g of monarchGenealogyList) {
+    for (const u of g.unions || []) {
+      if (u.spouse.name && u.spouse.nameFr) {
+        translations[u.spouse.name.trim()] = translations[u.spouse.name.trim()] || {};
+        translations[u.spouse.name.trim()]['fr'] = u.spouse.nameFr.trim();
+      }
+      for (const c of u.children || []) {
+        if (c.name && c.nameFr) {
+          translations[c.name.trim()] = translations[c.name.trim()] || {};
+          translations[c.name.trim()]['fr'] = c.nameFr.trim();
+        }
+      }
+    }
+    for (const c of g.otherChildren || []) {
+      if (c.name && c.nameFr) {
+        translations[c.name.trim()] = translations[c.name.trim()] || {};
+        translations[c.name.trim()]['fr'] = c.nameFr.trim();
+      }
+    }
+  }
 
   // Batch translate
   const CHUNK_SIZE = 40;

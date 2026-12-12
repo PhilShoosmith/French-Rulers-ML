@@ -7,6 +7,10 @@ interface HouseIconProps {
 }
 
 const housePeriodMap: { [key: string]: string } = {
+    'Merovingian': 'Merovingian',
+    'Carolingian': 'Carolingian',
+    'Robertian': 'Carolingian',
+    'Bosonid': 'Carolingian',
     'Capet': 'Capetian',
     'Valois': 'Valois',
     'Bourbon': 'Bourbon',
@@ -21,6 +25,25 @@ const HouseIcon: React.FC<HouseIconProps> = ({ house, className }) => {
   let icon;
 
   switch (period) {
+    case 'Merovingian':
+      icon = ( // Frankish Golden Bee
+        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" className={className} aria-label="Merovingian Bee Icon">
+          <circle cx="12" cy="5.5" r="2.2" />
+          <ellipse cx="12" cy="14" rx="2.8" ry="6" />
+          <ellipse cx="6.2" cy="10.2" rx="4.2" ry="2" transform="rotate(-25 6.2 10.2)" opacity="0.9" />
+          <ellipse cx="17.8" cy="10.2" rx="4.2" ry="2" transform="rotate(25 17.8 10.2)" opacity="0.9" />
+          <ellipse cx="7.4" cy="14.5" rx="3" ry="1.5" transform="rotate(-12 7.4 14.5)" opacity="0.75" />
+          <ellipse cx="16.6" cy="14.5" rx="3" ry="1.5" transform="rotate(12 16.6 14.5)" opacity="0.75" />
+        </svg>
+      );
+      break;
+    case 'Carolingian':
+      icon = ( // Carolingian Imperial Cross
+        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" className={className} aria-label="Carolingian Cross Icon">
+          <path d="M9.5 2L12 5L14.5 2L14 9.5L22 9L19 12L22 15L14 14.5L14.5 22L12 19L9.5 22L10 14.5L2 15L5 12L2 9L10 9.5L9.5 2Z" />
+        </svg>
+      );
+      break;
     case 'Capetian':
     case 'Valois':
       icon = ( // Fleur-de-lis

@@ -160,6 +160,30 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
   // Group by house and include French Presidents to the right of House of Orléans
   const branches = [
     {
+      id: 'Merovingian',
+      title: t('houseOf', { house: t('house_Merovingian', 'Merovingian') }),
+      isRepublic: false,
+      leaders: royalMonarchs.filter(m => m.house === 'Merovingian'),
+    },
+    {
+      id: 'Carolingian',
+      title: t('houseOf', { house: t('house_Carolingian', 'Carolingian') }),
+      isRepublic: false,
+      leaders: royalMonarchs.filter(m => m.house === 'Carolingian'),
+    },
+    {
+      id: 'Robertian',
+      title: t('houseOf', { house: t('house_Robertian', 'Robertian') }),
+      isRepublic: false,
+      leaders: royalMonarchs.filter(m => m.house === 'Robertian'),
+    },
+    {
+      id: 'Bosonid',
+      title: t('houseOf', { house: t('house_Bosonid', 'Bosonid') }),
+      isRepublic: false,
+      leaders: royalMonarchs.filter(m => m.house === 'Bosonid'),
+    },
+    {
       id: 'Capet',
       title: t('houseOf', { house: t('house_Capet', 'Capet') }),
       isRepublic: false,

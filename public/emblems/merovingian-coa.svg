@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-label="Merovingian Royal Emblem">
+  <defs>
+    <linearGradient id="meroBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6b1d45"/>
+      <stop offset="100%" stop-color="#3b0c27"/>
+    </linearGradient>
+    <linearGradient id="meroGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield -->
+  <path d="M12 16 H108 V72 C108 106 60 130 60 130 C60 130 12 106 12 72 Z" fill="url(#meroBg)" stroke="url(#meroGold)" stroke-width="5"/>
+  <!-- Inner border -->
+  <path d="M20 24 H100 V70 C100 98 60 120 60 120 C60 120 20 98 20 70 Z" fill="none" stroke="#fcd34d" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Three Golden Frankish Bees (Childeric I Tomb Emblem) -->
+  <g fill="url(#meroGold)">
+    <!-- Top Left Bee -->
+    <g transform="translate(42, 48) scale(0.9)">
+      <ellipse cx="0" cy="4" rx="4.5" ry="9"/>
+      <circle cx="0" cy="-7" r="3.5"/>
+      <ellipse cx="-8" cy="-1" rx="7" ry="3.5" transform="rotate(-25 -8 -1)" opacity="0.9"/>
+      <ellipse cx="8" cy="-1" rx="7" ry="3.5" transform="rotate(25 8 -1)" opacity="0.9"/>
+      <ellipse cx="-6" cy="5" rx="5" ry="2.5" transform="rotate(-10 -6 5)" opacity="0.75"/>
+      <ellipse cx="6" cy="5" rx="5" ry="2.5" transform="rotate(10 6 5)" opacity="0.75"/>
+    </g>
+    <!-- Top Right Bee -->
+    <g transform="translate(78, 48) scale(0.9)">
+      <ellipse cx="0" cy="4" rx="4.5" ry="9"/>
+      <circle cx="0" cy="-7" r="3.5"/>
+      <ellipse cx="-8" cy="-1" rx="7" ry="3.5" transform="rotate(-25 -8 -1)" opacity="0.9"/>
+      <ellipse cx="8" cy="-1" rx="7" ry="3.5" transform="rotate(25 8 -1)" opacity="0.9"/>
+      <ellipse cx="-6" cy="5" rx="5" ry="2.5" transform="rotate(-10 -6 5)" opacity="0.75"/>
+      <ellipse cx="6" cy="5" rx="5" ry="2.5" transform="rotate(10 6 5)" opacity="0.75"/>
+    </g>
+    <!-- Bottom Center Bee -->
+    <g transform="translate(60, 86) scale(0.95)">
+      <ellipse cx="0" cy="4" rx="4.5" ry="9"/>
+      <circle cx="0" cy="-7" r="3.5"/>
+      <ellipse cx="-8" cy="-1" rx="7" ry="3.5" transform="rotate(-25 -8 -1)" opacity="0.9"/>
+      <ellipse cx="8" cy="-1" rx="7" ry="3.5" transform="rotate(25 8 -1)" opacity="0.9"/>
+      <ellipse cx="-6" cy="5" rx="5" ry="2.5" transform="rotate(-10 -6 5)" opacity="0.75"/>
+      <ellipse cx="6" cy="5" rx="5" ry="2.5" transform="rotate(10 6 5)" opacity="0.75"/>
+    </g>
+  </g>
+  <!-- Frankish Diadem Crown at Top -->
+  <path d="M36 16 L42 4 L52 11 L60 2 L68 11 L78 4 L84 16 Z" fill="url(#meroGold)" stroke="#78350f" stroke-width="1.5"/>
+</svg>

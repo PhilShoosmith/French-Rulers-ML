@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-label="Carolingian Imperial Emblem">
+  <defs>
+    <linearGradient id="caroGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#a16207"/>
+    </linearGradient>
+    <linearGradient id="caroBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <clipPath id="caroShieldClip">
+      <path d="M12 16 H108 V72 C108 106 60 130 60 130 C60 130 12 106 12 72 Z"/>
+    </clipPath>
+  </defs>
+  <!-- Impaled Shield (Imperial Or + Azure France) -->
+  <g clip-path="url(#caroShieldClip)">
+    <rect x="12" y="16" width="48" height="114" fill="url(#caroGold)"/>
+    <rect x="60" y="16" width="48" height="114" fill="url(#caroBlue)"/>
+    <!-- Left Half: Imperial Eagle silhouette -->
+    <path d="M60 36 C51 36 47 41 47 47 L41 44 L36 49 L44 54 L26 50 L29 59 L43 62 L29 67 L33 75 L46 73 L41 87 L48 92 L54 83 L55 104 L60 108 Z" fill="#1e1b4b"/>
+    <!-- Right Half: Golden Fleur-de-lis & Stars -->
+    <g fill="#fde047">
+      <circle cx="78" cy="42" r="4"/>
+      <circle cx="94" cy="58" r="4"/>
+      <circle cx="78" cy="74" r="4"/>
+      <circle cx="92" cy="90" r="3.5"/>
+      <path d="M84 44 L86 50 L92 50 L87 54 L89 60 L84 56 L79 60 L81 54 L76 50 L82 50 Z" opacity="0.85"/>
+    </g>
+    <!-- Center Carolingian Cross -->
+    <path d="M60 28 V112 M44 64 H76" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+  </g>
+  <!-- Shield Border -->
+  <path d="M12 16 H108 V72 C108 106 60 130 60 130 C60 130 12 106 12 72 Z" fill="none" stroke="url(#caroGold)" stroke-width="5"/>
+  <!-- Imperial Crown -->
+  <path d="M34 16 L40 5 L50 11 L60 2 L70 11 L80 5 L86 16 Z" fill="url(#caroGold)" stroke="#713f12" stroke-width="1.5"/>
+</svg>

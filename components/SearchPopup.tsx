@@ -129,7 +129,11 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose, onApply, ini
                             className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                         >
                             <option value="">{t('allPeriods')}</option>
-                            {HISTORICAL_PERIODS.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
+                            {HISTORICAL_PERIODS.map(p => (
+                                <option key={p.name} value={p.name}>
+                                    {t(`period_${p.name.replace(' & ', 'And')}`, p.name)}
+                                </option>
+                            ))}
                         </select>
                     </div>
                 </div>

@@ -1,10 +1,12 @@
 export const ROUNDS_PER_GAME = 10;
 export const YEAR_TOLERANCE = 5; // Guesses within this many years are correct
-export const TIMELINE_START_YEAR = 987;
+export const TIMELINE_START_YEAR = 420;
 export const TIMELINE_END_YEAR = 2025;
 export const ROUND_DURATION_SECONDS = 30;
 
 export const HISTORICAL_PERIODS = [
+  { name: 'Merovingian', start: 420, end: 751, color: 'bg-fuchsia-900/50', textColor: 'text-fuchsia-300', borderColor: 'border-fuchsia-700', hoverBorder: 'hover:border-fuchsia-700', timelineColor: 'bg-fuchsia-600' },
+  { name: 'Carolingian', start: 751, end: 987, color: 'bg-teal-900/50', textColor: 'text-teal-300', borderColor: 'border-teal-700', hoverBorder: 'hover:border-teal-700', timelineColor: 'bg-teal-600' },
   { name: 'Capetian', start: 987, end: 1328, color: 'bg-blue-900/50', textColor: 'text-blue-300', borderColor: 'border-blue-700', hoverBorder: 'hover:border-blue-700', timelineColor: 'bg-blue-600' },
   { name: 'Valois', start: 1328, end: 1589, color: 'bg-red-900/50', textColor: 'text-red-300', borderColor: 'border-red-700', hoverBorder: 'hover:border-red-700', timelineColor: 'bg-red-600' },
   { name: 'Bourbon', start: 1589, end: 1792, color: 'bg-amber-900/50', textColor: 'text-amber-300', borderColor: 'border-amber-700', hoverBorder: 'hover:border-amber-700', timelineColor: 'bg-amber-600' },

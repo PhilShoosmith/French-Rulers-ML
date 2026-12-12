@@ -15,6 +15,23 @@ export default defineConfig(({ mode }) => {
         react(),
         VitePWA({
           registerType: 'autoUpdate',
+          workbox: {
+            maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+            globIgnores: ['portraits/**'],
+            runtimeCaching: [
+              {
+                urlPattern: /\/portraits\/.*\.jpg$/,
+                handler: 'CacheFirst',
+                options: {
+                  cacheName: 'monarch-portraits',
+                  expiration: {
+                    maxEntries: 120,
+                    maxAgeSeconds: 60 * 60 * 24 * 30,
+                  },
+                },
+              },
+            ],
+          },
           includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'vite.svg'],
           manifest: {
             name: 'Rulers of France Timeline',

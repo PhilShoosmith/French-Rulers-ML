@@ -14,6 +14,8 @@ interface TimelineProps {
 }
 
 const periodToHouseMap: { [key: string]: string } = {
+  'Merovingian': 'Merovingian',
+  'Carolingian': 'Carolingian',
   'Capetian': 'Capet',
   'Valois': 'Valois',
   'Bourbon': 'Bourbon',
@@ -37,7 +39,7 @@ const TimelineMarker: React.FC<{ monarch: Monarch; leftPercentage: number; isCor
                 <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-700">
                     <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-700 flex-shrink-0">
                          {monarch.imageUrl ? (
-                            <img src={monarch.imageUrl} alt={displayName} className="w-full h-full object-cover" />
+                            <img src={monarch.imageUrl} alt={displayName} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                         ) : (
                              <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-400">
                                 {displayName.charAt(0)}
@@ -57,7 +59,7 @@ const TimelineMarker: React.FC<{ monarch: Monarch; leftPercentage: number; isCor
             {/* Marker Dot / Avatar */}
             <div className={`relative w-6 h-6 sm:w-8 sm:h-8 rounded-full shadow-lg border-2 overflow-hidden transition-transform duration-200 group-hover:scale-125 cursor-help ${isCorrect ? 'border-green-400 ring-2 ring-green-500/50' : 'border-slate-400 bg-slate-700'}`}>
                 {monarch.imageUrl ? (
-                    <img src={monarch.imageUrl} alt={displayName} className="w-full h-full object-cover" />
+                    <img src={monarch.imageUrl} alt={displayName} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                 ) : (
                     <div className="w-full h-full flex items-center justify-center font-bold text-[10px] sm:text-xs bg-slate-800 text-slate-300">
                         {displayName.charAt(0)}
@@ -241,7 +243,7 @@ const Timeline: React.FC<TimelineProps> = ({ onGuess, disabled, lastGuess, curre
             style={{ left: `${yearToPercentage(year)}%`, transform: 'translateX(-50%)' }}
           >
             <div className="w-px h-1.5 sm:h-2 bg-slate-600"></div>
-            <span className={`text-[9px] sm:text-xs text-slate-400 select-none ${year % 200 !== 0 && year !== 2000 ? 'hidden sm:inline' : 'inline'}`}>
+            <span className={`text-[9px] sm:text-xs text-slate-400 select-none ${year % 400 === 0 || year === 2000 ? 'inline' : year % 200 === 0 ? 'hidden sm:inline' : 'hidden md:inline'}`}>
               {year}
             </span>
           </div>

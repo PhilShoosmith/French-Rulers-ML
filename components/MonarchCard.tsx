@@ -17,6 +17,10 @@ interface MonarchCardProps {
 
 const getHouseStyles = (house: string): { badge: string; cardHover: string; } => {
   const housePeriodMap: { [key: string]: string } = {
+    'Merovingian': 'Merovingian',
+    'Carolingian': 'Carolingian',
+    'Robertian': 'Carolingian',
+    'Bosonid': 'Carolingian',
     'Capet': 'Capetian',
     'Valois': 'Valois',
     'Bourbon': 'Bourbon',
@@ -28,6 +32,8 @@ const getHouseStyles = (house: string): { badge: string; cardHover: string; } =>
   const period = housePeriodMap[house];
 
   switch (period) {
+    case 'Merovingian': return { badge: 'bg-fuchsia-500/10 text-fuchsia-300', cardHover: 'hover:border-fuchsia-500/50' };
+    case 'Carolingian': return { badge: 'bg-teal-500/10 text-teal-300', cardHover: 'hover:border-teal-500/50' };
     case 'Capetian': return { badge: 'bg-blue-500/10 text-blue-300', cardHover: 'hover:border-blue-500/50' };
     case 'Valois': return { badge: 'bg-red-500/10 text-red-300', cardHover: 'hover:border-red-500/50' };
     case 'Bourbon': return { badge: 'bg-amber-500/10 text-amber-300', cardHover: 'hover:border-amber-500/50' };
@@ -104,6 +110,7 @@ const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, 
               alt={`Portrait of ${displayName}`} 
               className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
               fetchPriority="high"
+              referrerPolicy="no-referrer"
               key={displayImageUrl}
             />
           ) : (
@@ -147,7 +154,7 @@ const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, 
         <div className="flex items-center justify-center gap-1.5 mt-1">
           <div className={`text-[9px] sm:text-[10px] px-2 py-0.5 font-semibold rounded-full inline-flex items-center gap-1 ${styles.badge} pointer-events-none`}>
             <HouseIcon house={house} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-            <span>{house}</span>
+            <span>{t(`house_${house}`, house)}</span>
           </div>
           {monarch.coatOfArmsUrl && (
             <CoatOfArms
