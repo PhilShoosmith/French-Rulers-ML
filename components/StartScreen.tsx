@@ -252,8 +252,9 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
         </div>
       </header>
 
-      {/* Middle Content: Centered without any overflow */}
-      <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col items-center justify-center px-3 py-1 overflow-y-auto sm:overflow-visible">
+      {/* Middle Content: Centered with safe vertical scrolling on short viewports */}
+      <div className="relative z-10 w-full flex-1 min-h-0 flex overflow-y-auto px-3 py-1">
+        <div className="m-auto w-full flex flex-col items-center">
           {/* Main Content Card - width reduced by a quarter */}
           <div className="text-center p-3.5 sm:p-5 md:p-6 bg-slate-800/85 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-700 max-w-lg md:max-w-xl w-full mx-auto flex-shrink-0">
             <h1 className="text-base min-[360px]:text-lg min-[430px]:text-xl sm:text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-1 sm:mb-2 animate-fade-in-up leading-tight whitespace-nowrap tracking-tight">
@@ -332,17 +333,17 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
           {/* Daily Historical Fact Banner */}
           {dailyFactMonarch && (
             <div className="w-full max-w-lg md:max-w-xl mx-auto px-1 mt-2 sm:mt-3 animate-fade-in-up animation-delay-800 flex-shrink-0">
-              <div className="bg-slate-800/90 backdrop-blur-md border border-slate-700/80 shadow-lg rounded-xl p-2 sm:p-3 flex flex-row gap-2 sm:gap-3 items-center mx-auto">
+              <div className="bg-slate-800/90 backdrop-blur-md border border-slate-700/80 shadow-lg rounded-xl p-2.5 sm:p-3.5 flex flex-row gap-2 sm:gap-3 items-start sm:items-center mx-auto">
                 <div className="flex-shrink-0 bg-blue-500/20 text-blue-400 rounded-full p-1.5 hidden sm:block">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
                 <div className="flex-grow min-w-0 text-left flex flex-col justify-center">
-                  <h4 className="text-[9px] sm:text-[10px] md:text-xs font-bold text-amber-400 uppercase tracking-widest mb-0.5">{t('dailyFact') || 'Daily Historical Fact'}</h4>
-                  <p className={`text-slate-300 text-[11px] sm:text-xs italic leading-tight line-clamp-2 transition-opacity duration-200 ${isRefreshing ? 'opacity-30' : 'opacity-100'}`}>
+                  <h4 className="text-[9px] sm:text-[10px] md:text-xs font-bold text-amber-400 uppercase tracking-widest mb-1">{t('dailyFact') || 'Daily Historical Fact'}</h4>
+                  <p className={`text-slate-300 text-[11px] sm:text-xs italic leading-snug sm:leading-relaxed transition-opacity duration-200 ${isRefreshing ? 'opacity-30' : 'opacity-100'}`}>
                     "{displayFactContext}"
-                    <span className="inline-block ml-1 font-semibold text-slate-400 not-italic whitespace-nowrap">— {displayFactName}</span>
+                    <span className="inline-block ml-1.5 font-semibold text-slate-400 not-italic whitespace-nowrap">— {displayFactName}</span>
                   </p>
                 </div>
                 <button
@@ -362,6 +363,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
               </div>
             </div>
           )}
+        </div>
       </div>
 
       {/* Footer Links (In-flow flex item to prevent overlapping any content) */}
