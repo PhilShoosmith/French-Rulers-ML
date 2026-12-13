@@ -173,12 +173,12 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
         <div className="relative bg-gradient-to-br from-slate-800 via-slate-850 to-slate-900 border-2 border-amber-500/70 rounded-2xl p-5 sm:p-7 shadow-[0_0_35px_rgba(245,158,11,0.18)] max-w-2xl mx-auto">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
             {/* Portrait */}
-            <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 border-amber-400 shadow-lg flex-shrink-0 bg-slate-950">
+            <div className="relative w-28 h-36 sm:w-32 sm:h-40 rounded-2xl overflow-hidden border-2 border-amber-400 shadow-lg flex-shrink-0 bg-slate-950">
               {selectedMonarch.imageUrl ? (
                 <img
                   src={selectedMonarch.imageUrl}
                   alt={getMonarchName(selectedMonarch)}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-center"
                   referrerPolicy="no-referrer"
                 />
               ) : (

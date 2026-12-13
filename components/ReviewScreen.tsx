@@ -24,11 +24,11 @@ const ReviewMonarchCard: React.FC<{
             onClick={() => onLearnMore(monarch)}
             className="flex-shrink-0 w-72 sm:w-80 md:w-[320px] h-[460px] sm:h-[490px] md:h-[510px] bg-[#121927] border border-slate-700/80 rounded-2xl shadow-xl p-3.5 sm:p-4 flex flex-col mx-2 sm:mx-4 transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:border-blue-500/60 cursor-pointer select-none"
         >
-            <div className="relative w-full h-52 sm:h-58 md:h-64 rounded-xl overflow-hidden bg-slate-950/80 border border-slate-800 flex-shrink-0 shadow-inner">
+            <div className="relative w-full h-52 sm:h-58 md:h-64 rounded-xl overflow-hidden bg-slate-950/90 border border-slate-800 flex items-center justify-center flex-shrink-0 shadow-inner p-1">
                 <img
                     src={monarch.imageUrl}
                     alt={`Portrait of ${displayName}`}
-                    className="w-full h-full object-cover object-top"
+                    className="w-full h-full object-contain object-center"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                 />

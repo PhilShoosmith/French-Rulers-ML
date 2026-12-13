@@ -406,7 +406,7 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
                                   <img
                                     src={monarch.imageUrl}
                                     alt={getMonarchName(monarch)}
-                                    className="w-full h-full object-cover"
+                                    className="w-full h-full object-cover object-top"
                                     referrerPolicy="no-referrer"
                                     draggable="false"
                                   />
@@ -457,7 +457,7 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
                                         <img
                                           src={hoveredMonarch.imageUrl}
                                           alt={getMonarchName(hoveredMonarch)}
-                                          className="w-12 h-12 rounded-lg object-cover border border-slate-600 shadow-md flex-shrink-0"
+                                          className="w-12 h-12 rounded-lg object-cover object-top border border-slate-600 shadow-md flex-shrink-0"
                                           referrerPolicy="no-referrer"
                                         />
                                       )}

@@ -123,7 +123,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
               <img 
                 src={portrait.url} 
                 alt={portrait.name} 
-                className="w-full h-full object-cover rounded-lg shadow-lg" 
+                className="w-full h-full object-cover object-top rounded-lg shadow-lg" 
                 referrerPolicy="no-referrer"
               />
             </div>

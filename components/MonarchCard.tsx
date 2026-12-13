@@ -100,15 +100,15 @@ const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, 
   return (
     <div className={`bg-slate-800 rounded-xl sm:rounded-2xl shadow-xl ${compact ? 'p-1.5 sm:p-2.5 max-w-[200px] min-[380px]:max-w-[220px] sm:max-w-[240px]' : 'p-2 sm:p-3 max-w-[220px] sm:max-w-sm'} border border-slate-700 flex flex-col items-center w-full mx-auto transform transition-all duration-300 hover:scale-[1.02] ${styles.cardHover}`}>
       {/* Ornate Frame for the Portrait - centered at the top */}
-      <div className={`bg-gradient-to-br from-gray-700 via-gray-800 to-black p-0.5 sm:p-1 rounded-lg shadow-md flex-shrink-0 w-24 h-28 min-[380px]:w-28 min-[380px]:h-32 sm:w-full sm:h-auto sm:aspect-[3/4] sm:max-h-28 md:sm:max-h-32 mb-1 sm:mb-1.5`}>
+      <div className="bg-gradient-to-br from-gray-700 via-gray-800 to-black p-0.5 sm:p-1 rounded-lg shadow-md flex-shrink-0 w-24 h-32 min-[380px]:w-28 min-[380px]:h-36 sm:w-28 sm:h-36 md:w-32 md:h-40 mx-auto mb-1 sm:mb-1.5">
         <div 
-          className="relative w-full h-full rounded-md overflow-hidden bg-slate-700 flex items-center justify-center group shadow-inner"
+          className="relative w-full h-full rounded-md overflow-hidden bg-slate-900 flex items-center justify-center group shadow-inner"
         >
           {displayImageUrl ? (
             <img 
               src={displayImageUrl} 
               alt={`Portrait of ${displayName}`} 
-              className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
+              className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
               fetchPriority="high"
               referrerPolicy="no-referrer"
               key={displayImageUrl}
