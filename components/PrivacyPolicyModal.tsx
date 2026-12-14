@@ -38,19 +38,19 @@ const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, onClose
         <div className="p-6 overflow-y-auto text-slate-300 space-y-4 text-sm md:text-base">
           <p className="text-slate-400 text-xs">{t('lastUpdated')}: {new Date().toLocaleDateString()}</p>
           
-          <h3 className="font-bold text-lg text-white mt-4">1. {t('introduction')}</h3>
+          <h3 className="font-bold text-lg text-yellow-400 mt-4">1. {t('introduction')}</h3>
           <p>{t('privacyIntro')}</p>
 
-          <h3 className="font-bold text-lg text-white mt-4">2. {t('dataCollection')}</h3>
+          <h3 className="font-bold text-lg text-yellow-400 mt-4">2. {t('dataCollection')}</h3>
           <p>{t('privacyDataCollection')}</p>
 
-          <h3 className="font-bold text-lg text-white mt-4">3. {t('thirdPartyServices')}</h3>
+          <h3 className="font-bold text-lg text-yellow-400 mt-4">3. {t('thirdPartyServices')}</h3>
           <p>{t('privacyThirdParty')}</p>
 
-          <h3 className="font-bold text-lg text-white mt-4">4. {t('cookiesLocal')}</h3>
+          <h3 className="font-bold text-lg text-yellow-400 mt-4">4. {t('cookiesLocal')}</h3>
           <p>{t('privacyCookies')}</p>
           
-          <h3 className="font-bold text-lg text-white mt-4">5. {t('contactUs')}</h3>
+          <h3 className="font-bold text-lg text-yellow-400 mt-4">5. {t('contactUs')}</h3>
           <p>
             {t('privacyContact').split('historicaltimelines4@gmail.com').map((part, i, arr) => (
               <React.Fragment key={i}>
