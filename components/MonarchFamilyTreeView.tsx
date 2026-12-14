@@ -179,7 +179,6 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
                   src={selectedMonarch.imageUrl}
                   alt={getMonarchName(selectedMonarch)}
                   className="w-full h-full object-cover object-center"
-                  referrerPolicy="no-referrer"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-3xl">👑</div>

@@ -221,22 +221,37 @@ const App: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const timeLeftRef = useRef<number>(timeLeft);
 
-  // Preload images in the background to speed up rendering when gameplay starts
+  // Preload images in gentle batches so mobile/Android network stacks never drop late requests
   useEffect(() => {
+    let cancelled = false;
     const preloadTimeout = setTimeout(() => {
-      const urlsToPreload = new Set<string>();
+      const urls = new Set<string>();
       allMonarchs.forEach(m => {
-        if (m.imageUrl) urlsToPreload.add(m.imageUrl);
-        if (m.coatOfArmsUrl) urlsToPreload.add(m.coatOfArmsUrl);
+        if (m.imageUrl) urls.add(m.imageUrl);
+        if (m.coatOfArmsUrl) urls.add(m.coatOfArmsUrl);
       });
-      
-      urlsToPreload.forEach(url => {
+      const queue = Array.from(urls);
+      let index = 0;
+      const concurrency = 4;
+
+      const loadNext = () => {
+        if (cancelled || index >= queue.length) return;
+        const url = queue[index++];
         const img = new Image();
+        img.onload = loadNext;
+        img.onerror = loadNext;
         img.src = url;
-      });
-    }, 1000); // 1-second delay so we don't block the initial React mount
-    
-    return () => clearTimeout(preloadTimeout);
+      };
+
+      for (let i = 0; i < concurrency; i++) {
+        loadNext();
+      }
+    }, 1000);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(preloadTimeout);
+    };
   }, []);
 
   // Play Handel Sarabande background music automatically when on opening screen ('start')

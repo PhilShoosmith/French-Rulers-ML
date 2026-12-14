@@ -62,6 +62,11 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
   }
 }
 
+if (typeof window !== 'undefined' && 'caches' in window) {
+  window.caches.delete('monarch-portraits').catch(() => {});
+  window.caches.delete('monarch-portraits-v2').catch(() => {});
+}
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error("Could not find root element to mount to");

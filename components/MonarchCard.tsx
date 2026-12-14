@@ -45,12 +45,21 @@ const getHouseStyles = (house: string): { badge: string; cardHover: string; } =>
 
 const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, onPortraitUpload, stagedPortraitUrl, compact = false, hideName = false }) => {
   const { t, i18n } = useTranslation();
+  const portraitFileInputRef = useRef<HTMLInputElement>(null);
+  const [retryCount, setRetryCount] = React.useState(0);
+  const [imageFailed, setImageFailed] = React.useState(false);
+
+  const rawImageUrl = stagedPortraitUrl || monarch?.imageUrl || '';
+
+  React.useEffect(() => {
+    setRetryCount(0);
+    setImageFailed(false);
+  }, [rawImageUrl]);
+
   // Guard against missing monarch data
   if (!monarch) {
     return null;
   }
-
-  const portraitFileInputRef = useRef<HTMLInputElement>(null);
 
   const handleUploadClick = () => {
     portraitFileInputRef.current?.click();
@@ -79,7 +88,9 @@ const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, 
   const displayTitle = hideName ? (t('whichRuler') || 'Which French Leader?') : rawTitle;
 
   const styles = getHouseStyles(house);
-  const displayImageUrl = stagedPortraitUrl || monarch.imageUrl;
+  const displayImageUrl = rawImageUrl && retryCount > 0 && !rawImageUrl.startsWith('data:')
+    ? `${rawImageUrl}${rawImageUrl.includes('?') ? '&' : '?'}cb=${retryCount}`
+    : rawImageUrl;
   
   const reignEndDisplay = reignEnd ?? t('present');
   let durationDisplay: string;
@@ -104,17 +115,23 @@ const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, 
         <div 
           className="relative w-full h-full rounded-md overflow-hidden bg-slate-900 flex items-center justify-center group shadow-inner"
         >
-          {displayImageUrl ? (
+          {displayImageUrl && !imageFailed ? (
             <img 
               src={displayImageUrl} 
               alt={`Portrait of ${displayName}`} 
-              className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
-              fetchPriority="high"
-              referrerPolicy="no-referrer"
+              className="w-full h-full max-w-full max-h-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+              decoding="async"
               key={displayImageUrl}
+              onError={() => {
+                if (retryCount < 2 && !rawImageUrl.startsWith('data:')) {
+                  setRetryCount(prev => prev + 1);
+                } else {
+                  setImageFailed(true);
+                }
+              }}
             />
           ) : (
-            <span className="text-slate-400 text-[10px] sm:text-xs">{t('portraitNotAvailable')}</span>
+            <span className="text-slate-400 text-[10px] sm:text-xs text-center px-1">{t('portraitNotAvailable')}</span>
           )}
           {stagedPortraitUrl && (
             <div className="absolute top-1 right-1 text-[9px] sm:text-xs px-1.5 py-0.5 bg-yellow-400 text-yellow-900 font-bold rounded-full shadow-lg pointer-events-none">

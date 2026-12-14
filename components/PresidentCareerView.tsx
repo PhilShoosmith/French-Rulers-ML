@@ -131,7 +131,6 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
                   src={selectedPresident.imageUrl}
                   alt={getName(selectedPresident)}
                   className="w-full h-full object-cover object-center"
-                  referrerPolicy="no-referrer"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-3xl">🇫🇷</div>

@@ -17,16 +17,23 @@ export default defineConfig(({ mode }) => {
           registerType: 'autoUpdate',
           workbox: {
             maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+            skipWaiting: true,
+            clientsClaim: true,
+            cleanupOutdatedCaches: true,
             globIgnores: ['portraits/**'],
             runtimeCaching: [
               {
-                urlPattern: /\/portraits\/.*\.jpg$/,
-                handler: 'CacheFirst',
+                urlPattern: /\/portraits\/.*\.jpg(\?.*)?$/,
+                handler: 'NetworkFirst',
                 options: {
-                  cacheName: 'monarch-portraits',
+                  cacheName: 'monarch-portraits-v3',
+                  networkTimeoutSeconds: 4,
+                  cacheableResponse: {
+                    statuses: [200],
+                  },
                   expiration: {
-                    maxEntries: 120,
-                    maxAgeSeconds: 60 * 60 * 24 * 30,
+                    maxEntries: 150,
+                    maxAgeSeconds: 60 * 60 * 24 * 7,
                   },
                 },
               },

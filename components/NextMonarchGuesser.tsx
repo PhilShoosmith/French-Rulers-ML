@@ -251,7 +251,6 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
                             src={monarch.imageUrl}
                             alt=""
                             className="w-full h-full object-cover object-top"
-                            referrerPolicy="no-referrer"
                           />
                         ) : (
                           <span className="text-xs">👑</span>

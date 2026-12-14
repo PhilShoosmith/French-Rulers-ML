@@ -69,9 +69,18 @@ async function startServer() {
   } else {
     // We use path.resolve to properly locate dist directory 
     const distPath = path.resolve(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    // Support React router (even though this is mostly SPA w/o react-router, good fallback)
+    app.use(express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        if (filePath.includes(`${path.sep}portraits${path.sep}`)) {
+          res.setHeader("Cache-Control", "public, max-age=300, must-revalidate");
+        }
+      },
+    }));
+    // Support React router (never fall back to index.html for missing asset paths)
     app.get("*all", (req, res) => {
+      if (req.path.startsWith("/portraits/") || req.path.startsWith("/emblems/") || req.path.startsWith("/assets/")) {
+        return res.status(404).end();
+      }
       res.sendFile(path.join(distPath, "index.html"));
     });
   }

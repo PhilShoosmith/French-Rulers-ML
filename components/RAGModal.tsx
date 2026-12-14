@@ -152,7 +152,6 @@ const RAGModal: React.FC<RAGModalProps> = ({
                 src={content.imageUrl} 
                 alt={leaderDisplayName} 
                 className="w-16 h-20 sm:w-20 sm:h-24 object-contain object-center bg-slate-950 rounded-lg shadow-md border border-slate-700 flex-shrink-0"
-                referrerPolicy="no-referrer"
               />
             )}
             <div className="min-w-0 flex flex-col">

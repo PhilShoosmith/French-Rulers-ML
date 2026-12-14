@@ -19,6 +19,15 @@ const ReviewMonarchCard: React.FC<{
     const displayName = getMonarchName(monarch, i18n.language);
     const displayContext = getMonarchContext(monarch, i18n.language);
 
+    const [retryCount, setRetryCount] = useState(0);
+    useEffect(() => {
+        setRetryCount(0);
+    }, [monarch.imageUrl]);
+
+    const imgSrc = monarch.imageUrl && retryCount > 0
+        ? `${monarch.imageUrl}${monarch.imageUrl.includes('?') ? '&' : '?'}cb=${retryCount}`
+        : monarch.imageUrl;
+
     return (
         <div 
             onClick={() => onLearnMore(monarch)}
@@ -26,11 +35,13 @@ const ReviewMonarchCard: React.FC<{
         >
             <div className="relative w-full h-52 sm:h-58 md:h-64 rounded-xl overflow-hidden bg-slate-950/90 border border-slate-800 flex items-center justify-center flex-shrink-0 shadow-inner p-1">
                 <img
-                    src={monarch.imageUrl}
+                    src={imgSrc}
                     alt={`Portrait of ${displayName}`}
-                    className="w-full h-full object-contain object-center"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
+                    className="w-full h-full max-w-full max-h-full object-contain object-center"
+                    decoding="async"
+                    onError={() => {
+                        if (retryCount < 2) setRetryCount(c => c + 1);
+                    }}
                 />
             </div>
             <div className="flex flex-col flex-grow justify-between min-h-0 pt-2.5 sm:pt-3">
