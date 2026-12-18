@@ -23,6 +23,12 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
     return allMonarchs.filter(m => m.house !== 'Republic');
   }, [allMonarchs]);
 
+  const presidentMonarchs = useMemo(() => {
+    return allMonarchs
+      .filter(m => m.house === 'Republic')
+      .sort((a, b) => a.reignStart - b.reignStart);
+  }, [allMonarchs]);
+
   const genealogy = useMemo(() => {
     return getLocalizedGenealogy(selectedMonarch.id, i18n.language);
   }, [selectedMonarch.id, i18n.language]);
@@ -104,11 +110,22 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
             }}
             className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500 font-medium"
           >
-            {royalMonarchs.map(m => (
-              <option key={m.id} value={m.id}>
-                {getMonarchName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')}) - {getHouseName(m.house)}
-              </option>
-            ))}
+            <optgroup label={t('frenchMonarchs', 'French Monarchs')} className="bg-slate-900 text-amber-400 font-semibold">
+              {royalMonarchs.map(m => (
+                <option key={m.id} value={m.id} className="bg-slate-800 text-slate-100 font-normal">
+                  {getMonarchName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')}) - {getHouseName(m.house)}
+                </option>
+              ))}
+            </optgroup>
+            {presidentMonarchs.length > 0 && (
+              <optgroup label={t('frenchPresidents', 'French Presidents')} className="bg-slate-900 text-blue-400 font-semibold">
+                {presidentMonarchs.map(m => (
+                  <option key={m.id} value={m.id} className="bg-slate-800 text-slate-100 font-normal">
+                    {getMonarchName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')})
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
       </div>

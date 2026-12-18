@@ -296,6 +296,7 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
              <PresidentCareerView
                selectedPresident={selectedMonarch}
                allPresidents={presidentMonarchs}
+               allMonarchs={monarchs}
                onSelectPresident={handleSelectMonarch}
                onBackToOverview={() => setActiveView('overview')}
              />

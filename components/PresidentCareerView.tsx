@@ -7,6 +7,7 @@ import { TenureHighlightsSection } from './TenureHighlightsSection';
 interface PresidentCareerViewProps {
   selectedPresident: Monarch;
   allPresidents: Monarch[];
+  allMonarchs?: Monarch[];
   onSelectPresident: (president: Monarch) => void;
   onBackToOverview?: () => void;
 }
@@ -14,10 +15,22 @@ interface PresidentCareerViewProps {
 export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
   selectedPresident,
   allPresidents,
+  allMonarchs,
   onSelectPresident,
   onBackToOverview
 }) => {
   const { t, i18n } = useTranslation();
+
+  const royalMonarchs = useMemo(() => {
+    return (allMonarchs ?? []).filter(m => m.house !== 'Republic');
+  }, [allMonarchs]);
+
+  const sortedPresidents = useMemo(() => {
+    const source = allMonarchs
+      ? allMonarchs.filter(m => m.house === 'Republic')
+      : allPresidents.slice();
+    return source.sort((a, b) => a.reignStart - b.reignStart);
+  }, [allMonarchs, allPresidents]);
 
   const career = useMemo(() => {
     return getPresidentCareer(selectedPresident.id);
@@ -41,6 +54,12 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
     if (i18n.language === 'hi' && m.titleHi) return m.titleHi;
     if (i18n.language === 'ar' && m.titleAr) return m.titleAr;
     return m.title;
+  };
+
+  const getHouseName = (house: string) => {
+    const key = `house_${house}` as any;
+    const trans = t(key);
+    return trans !== key ? trans : house;
   };
 
   // Predecessor and successor within republic list
@@ -105,16 +124,29 @@ export const PresidentCareerView: React.FC<PresidentCareerViewProps> = ({
             id="president-select"
             value={selectedPresident.id}
             onChange={e => {
-              const found = allPresidents.find(m => m.id === Number(e.target.value));
+              const selectedId = Number(e.target.value);
+              const pool = allMonarchs ?? allPresidents;
+              const found = pool.find(m => m.id === selectedId);
               if (found) onSelectPresident(found);
             }}
             className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-blue-500 font-medium"
           >
-            {allPresidents.map(m => (
-              <option key={m.id} value={m.id}>
-                {getName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')})
-              </option>
-            ))}
+            {royalMonarchs.length > 0 && (
+              <optgroup label={t('frenchMonarchs', 'French Monarchs')} className="bg-slate-900 text-amber-400 font-semibold">
+                {royalMonarchs.map(m => (
+                  <option key={m.id} value={m.id} className="bg-slate-800 text-slate-100 font-normal">
+                    {getName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')}) - {getHouseName(m.house)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label={t('frenchPresidents', 'French Presidents')} className="bg-slate-900 text-blue-400 font-semibold">
+              {sortedPresidents.map(m => (
+                <option key={m.id} value={m.id} className="bg-slate-800 text-slate-100 font-normal">
+                  {getName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')})
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
       </div>
