@@ -1,9 +1,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Difficulty, EraFilter, GameMode, Monarch, PlayerProgress } from '../types';
-import { DIFFICULTY_CONFIGS, HISTORICAL_PERIODS, ROUNDS_PER_GAME } from '../constants';
-import { countMasteredRulers } from '../services/progressService';
-import { filterMonarchsByEra } from '../services/gameService';
+import { HISTORICAL_PERIODS } from '../constants';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw, Music, BarChart3 } from 'lucide-react';
 import { audioService } from '../services/audioService';
@@ -11,11 +9,11 @@ import { audioService } from '../services/audioService';
 interface StartScreenProps {
   onStart: (mode: GameMode) => void;
   monarchs: Monarch[];
-  difficulty: Difficulty;
-  onDifficultyChange: (difficulty: Difficulty) => void;
+  difficulty?: Difficulty;
+  onDifficultyChange?: (difficulty: Difficulty) => void;
   era: EraFilter;
   onEraChange: (era: EraFilter) => void;
-  progress: PlayerProgress;
+  progress?: PlayerProgress;
   onShowProgress: () => void;
   onShowInstructions: () => void;
   onStartReview: () => void;
@@ -28,11 +26,8 @@ interface StartScreenProps {
 const StartScreen: React.FC<StartScreenProps> = ({
   onStart,
   monarchs,
-  difficulty,
-  onDifficultyChange,
   era,
   onEraChange,
-  progress,
   onShowProgress,
   onShowInstructions,
   onStartReview,
@@ -45,11 +40,6 @@ const StartScreen: React.FC<StartScreenProps> = ({
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
 
-  const activeDifficulty = DIFFICULTY_CONFIGS[difficulty];
-  const masteredCount = useMemo(
-    () => countMasteredRulers(monarchs, progress),
-    [monarchs, progress]
-  );
   const eraOptions = useMemo(() => {
     return HISTORICAL_PERIODS.map(period => ({
       name: period.name as Exclude<EraFilter, 'all'>,
@@ -58,11 +48,6 @@ const StartScreen: React.FC<StartScreenProps> = ({
       count: monarchs.filter(m => m.reignStart >= period.start && m.reignStart < period.end).length,
     }));
   }, [monarchs]);
-  const selectedEraCount = useMemo(
-    () => filterMonarchsByEra(monarchs, era).length,
-    [monarchs, era]
-  );
-  const roundsForSelection = Math.min(ROUNDS_PER_GAME, selectedEraCount);
 
   // Background Music state (Handel: Sarabande)
   const [isMusicPlaying, setIsMusicPlaying] = useState<boolean>(() => audioService.isBackgroundPlaying());
@@ -356,64 +341,27 @@ const StartScreen: React.FC<StartScreenProps> = ({
               {t('subtitle')}
             </p>
             
-            {/* Compact Era & Difficulty Setup Bar */}
+            {/* Compact Era Setup Bar */}
             <div className="mt-2 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-700/60 flex flex-col gap-2 animate-fade-in-up animation-delay-300">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="w-full max-w-sm mx-auto">
                 {/* Era Selector */}
-                <div className="flex-1 min-w-0">
-                  <label htmlFor="era-select" className="sr-only">{t('eraFilter', 'Historical Era')}</label>
-                  <select
-                    id="era-select"
-                    value={era}
-                    onChange={(e) => onEraChange(e.target.value as EraFilter)}
-                    className="w-full bg-slate-900/80 border border-slate-600/80 hover:border-slate-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-slate-100 font-medium focus:outline-none focus:border-blue-400 transition-colors"
-                  >
-                    <option value="all" className="bg-slate-900 text-slate-100">
-                      {t('allEras', 'All Eras')} ({monarchs.length})
-                    </option>
-                    {eraOptions.map(opt => (
-                      <option key={opt.name} value={opt.name} className="bg-slate-900 text-slate-100">
-                        {t(`period_${opt.name.replace(' & ', 'And')}`, opt.name)} ({opt.start}–{opt.end} · {opt.count})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Difficulty Segmented Control */}
-                <div
-                  role="group"
-                  aria-label={t('difficulty', 'Difficulty')}
-                  className="grid grid-cols-3 gap-1 p-1 bg-slate-900/80 border border-slate-700/80 rounded-lg flex-shrink-0"
+                <label htmlFor="era-select" className="sr-only">{t('eraFilter', 'Historical Era')}</label>
+                <select
+                  id="era-select"
+                  value={era}
+                  onChange={(e) => onEraChange(e.target.value as EraFilter)}
+                  className="w-full bg-slate-900/80 border border-slate-600/80 hover:border-slate-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-slate-100 font-medium focus:outline-none focus:border-blue-400 transition-colors"
                 >
-                  {(['easy', 'standard', 'historian'] as Difficulty[]).map((level) => {
-                    const isActive = difficulty === level;
-                    return (
-                      <button
-                        key={level}
-                        type="button"
-                        onClick={() => onDifficultyChange(level)}
-                        className={`px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                          isActive
-                            ? level === 'historian'
-                              ? 'bg-amber-500 text-slate-950 shadow-sm'
-                              : 'bg-blue-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {t(`difficulty_${level}`, level === 'easy' ? 'Easy' : level === 'historian' ? 'Historian' : 'Standard')}
-                      </button>
-                    );
-                  })}
-                </div>
+                  <option value="all" className="bg-slate-900 text-slate-100">
+                    {t('allEras', 'All Eras')} ({monarchs.length})
+                  </option>
+                  {eraOptions.map(opt => (
+                    <option key={opt.name} value={opt.name} className="bg-slate-900 text-slate-100">
+                      {t(`period_${opt.name.replace(' & ', 'And')}`, opt.name)} ({opt.start}–{opt.end} · {opt.count})
+                    </option>
+                  ))}
+                </select>
               </div>
-
-              <p className="text-[11px] text-slate-400 tabular-nums">
-                <span>±{activeDifficulty.yearTolerance} {t('yearsShort', 'yrs')}</span>
-                <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
-                <span>{activeDifficulty.roundDuration}s / {t('round').toLowerCase()}</span>
-                <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
-                <span>{roundsForSelection} {t('roundsLabel', 'rounds')}</span>
-              </p>
             </div>
 
             {/* 2-column layout on both mobile and desktop to minimize height */}
@@ -491,16 +439,6 @@ const StartScreen: React.FC<StartScreenProps> = ({
                   <span>{t('hallOfFame')}</span>
                 </button>
               </div>
-
-              {(progress.totalAnswered > 0 || masteredCount > 0) && (
-                <p className="text-[11px] text-slate-400 tabular-nums">
-                  <span>{t('masteredRulers', 'Mastered')} {masteredCount}/{monarchs.length}</span>
-                  <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
-                  <span>{t('bestStreak', 'Best Streak')} {progress.bestStreak}</span>
-                  <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
-                  <span>{t('gamesPlayed', 'Games')} {progress.gamesPlayed}</span>
-                </p>
-              )}
             </div>
           </div>
 

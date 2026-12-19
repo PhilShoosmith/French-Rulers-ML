@@ -6,7 +6,7 @@ const resources = {
     translation: {
       "titleMain": "Rulers of France",
       "titleSub": "Timeline",
-      "subtitle": "From medieval kings to modern presidents, how well do you know your French leaders?",
+      "subtitle": "Test your knowledge of French rulers",
       "learn": "Learn",
       "howToPlay": "How to Play",
       "reviewLeaders": "Review Leaders",
@@ -309,7 +309,7 @@ const resources = {
     translation: {
       "titleMain": "Chronologie des Dirigeants",
       "titleSub": "de la France",
-      "subtitle": "Des rois médiévaux aux présidents modernes, connaissez-vous bien vos dirigeants français ?",
+      "subtitle": "Testez vos connaissances sur les dirigeants français",
       "learn": "Apprendre",
       "howToPlay": "Comment jouer",
       "reviewLeaders": "Réviser les dirigeants",
@@ -612,7 +612,7 @@ const resources = {
     translation: {
       "titleMain": "フランスの統治者",
       "titleSub": "タイムライン",
-      "subtitle": "中世の王から現代の大統領まで、フランスの指導者をどれだけ知っていますか？",
+      "subtitle": "フランスの統治者についての知識を試しましょう",
       "learn": "学ぶ",
       "howToPlay": "遊び方",
       "reviewLeaders": "指導者を確認",
@@ -915,7 +915,7 @@ const resources = {
     translation: {
       "titleMain": "法国统治者",
       "titleSub": "时间线",
-      "subtitle": "从中世纪国王到现代总统，你对法国领导人了解多少？",
+      "subtitle": "测试你对法国统治者的了解",
       "learn": "学习",
       "howToPlay": "怎么玩",
       "reviewLeaders": "回顾领导人",
@@ -1218,7 +1218,7 @@ const resources = {
     translation: {
       "titleMain": "Gobernantes de Francia",
       "titleSub": "Línea de Tiempo",
-      "subtitle": "Desde reyes medievales hasta presidentes modernos, ¿qué tan bien conoces a tus líderes franceses?",
+      "subtitle": "Pon a prueba tus conocimientos sobre los gobernantes de Francia",
       "learn": "Aprender",
       "howToPlay": "Cómo Jugar",
       "reviewLeaders": "Revisar Líderes",
@@ -1521,7 +1521,7 @@ const resources = {
     translation: {
         "titleMain": "फ्रांस के शासक",
         "titleSub": "समय",
-        "subtitle": "मध्ययुगीन राजाओं से लेकर आधुनिक राष्ट्रपतियों तक, आप अपने फ्रांसीसी नेताओं को कितनी अच्छी तरह जानते हैं?",
+        "subtitle": "फ्रांसीसी शासकों के बारे में अपने ज्ञान की परीक्षा लें",
         "learn": "सीखना",
         "howToPlay": "कैसे खेलने के लिए",
         "reviewLeaders": "नेताओं की समीक्षा करें",
@@ -1824,7 +1824,7 @@ const resources = {
     translation: {
         "titleMain": "حكام فرنسا",
         "titleSub": "الجدول الزمني",
-        "subtitle": "من ملوك العصور الوسطى إلى الرؤساء المعاصرين، ما مدى معرفتك بقادتك الفرنسيين؟",
+        "subtitle": "اختبر معرفتك بحكام فرنسا",
         "learn": "يتعلم",
         "howToPlay": "كيفية اللعب",
         "reviewLeaders": "مراجعة القادة",
