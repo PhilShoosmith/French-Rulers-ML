@@ -8,7 +8,7 @@ interface PrivacyPolicyModalProps {
 }
 
 const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, onClose }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -36,7 +36,7 @@ const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, onClose
           </button>
         </header>
         <div className="p-6 overflow-y-auto text-slate-300 space-y-4 text-sm md:text-base">
-          <p className="text-slate-400 text-xs">{t('lastUpdated')}: {new Date().toLocaleDateString()}</p>
+          <p className="text-slate-400 text-xs">{t('lastUpdated')}: {new Date().toLocaleDateString(i18n.language || 'en')}</p>
           
           <h3 className="font-bold text-lg text-yellow-400 mt-4">1. {t('introduction')}</h3>
           <p>{t('privacyIntro')}</p>

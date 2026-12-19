@@ -32,6 +32,16 @@ export interface Monarch {
 export type GameState = 'start' | 'playing' | 'feedback' | 'end' | 'review';
 
 export type GameMode = 'year' | 'monarch' | 'ruler';
+export type Difficulty = 'easy' | 'standard' | 'historian';
+export type EraFilter =
+  | 'all'
+  | 'Merovingian'
+  | 'Carolingian'
+  | 'Capetian'
+  | 'Valois'
+  | 'Bourbon'
+  | 'Empires & Restoration'
+  | 'Republics';
 export type Timeframe = 'week' | 'month' | 'all';
 
 export interface Score {
@@ -67,6 +77,43 @@ export interface LastRulerGuess {
 }
 
 export type AnyLastGuess = LastYearGuess | LastMonarchGuess | LastRulerGuess;
+
+export interface RoundRecord {
+  roundNumber: number;
+  monarch: Monarch;
+  guess: AnyLastGuess;
+  timeLeft: number;
+  correctSuccessor?: Monarch;
+  guessedMonarch?: Monarch;
+}
+
+export interface RulerProgressStats {
+  correct: number;
+  attempts: number;
+  lastSeen: string;
+}
+
+export interface PersonalBest {
+  score: number;
+  totalRounds: number;
+  accuracy: number;
+  timeLeft: number;
+  difficulty: Difficulty;
+  era: EraFilter;
+  date: string;
+}
+
+export interface PlayerProgress {
+  currentStreak: number;
+  bestStreak: number;
+  gamesPlayed: number;
+  totalAnswered: number;
+  totalCorrect: number;
+  rulerStats: Record<number, RulerProgressStats>;
+  personalBests: Record<GameMode, PersonalBest | null>;
+  lastDifficulty: Difficulty;
+  lastEra: EraFilter;
+}
 
 export interface SpouseData {
   name: string;

@@ -8,7 +8,7 @@ interface TermsOfServiceModalProps {
 }
 
 const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({ isOpen, onClose }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -36,7 +36,7 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({ isOpen, onClo
           </button>
         </header>
         <div className="p-6 overflow-y-auto text-slate-300 space-y-4 text-sm md:text-base">
-          <p className="text-slate-400 text-xs">{t('lastUpdated')}: {new Date().toLocaleDateString()}</p>
+          <p className="text-slate-400 text-xs">{t('lastUpdated')}: {new Date().toLocaleDateString(i18n.language || 'en')}</p>
           
           <h3 className="font-bold text-lg text-white mt-4">1. {t('agreementToTerms')}</h3>
           <p>{t('termsAgreement')}</p>

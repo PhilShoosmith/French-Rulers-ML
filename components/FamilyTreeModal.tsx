@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Monarch } from '../types';
 import { useTranslation } from 'react-i18next';
 import { MonarchFamilyTreeView } from './MonarchFamilyTreeView';
 import { PresidentCareerView } from './PresidentCareerView';
+import { Minus, Plus, RotateCcw } from 'lucide-react';
 
 interface FamilyTreeModalProps {
   isOpen: boolean;
@@ -31,16 +32,104 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isAnimatingPan, setIsAnimatingPan] = useState(false);
+  const [activeBranchId, setActiveBranchId] = useState<string | null>(null);
   const dragStart = useRef({ x: 0, y: 0 });
   const initialPinchDistance = useRef<number | null>(null);
   const initialScale = useRef<number>(1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const rootNodeRef = useRef<HTMLDivElement>(null);
+  const branchRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const MIN_SCALE = 0.25;
+  const MAX_SCALE = 2.5;
+
+  const zoomTo = useCallback(
+    (targetScale: number, smooth = true) => {
+      const clamped = Math.min(Math.max(MIN_SCALE, Number(targetScale.toFixed(2))), MAX_SCALE);
+      const container = containerRef.current;
+      const canvas = canvasRef.current;
+      if (!container || !canvas) {
+        setScale(clamped);
+        return;
+      }
+      const containerRect = container.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      const cx = containerRect.left + containerRect.width / 2;
+      const cy = containerRect.top + containerRect.height / 2;
+      const ux = (cx - canvasRect.left) / scale;
+      const uy = (cy - canvasRect.top) / scale;
+
+      setIsAnimatingPan(smooth);
+      setPosition(prev => ({
+        x: prev.x + ux * (scale - clamped),
+        y: prev.y + uy * (scale - clamped),
+      }));
+      setScale(clamped);
+    },
+    [scale]
+  );
+
+  const handleResetView = useCallback(
+    (smooth = true) => {
+      const container = containerRef.current;
+      const canvas = canvasRef.current;
+      const rootEl = rootNodeRef.current;
+      if (!container || !canvas || !rootEl) {
+        setIsAnimatingPan(smooth);
+        setScale(1);
+        setPosition({ x: 0, y: 0 });
+        setActiveBranchId(null);
+        return;
+      }
+
+      const targetScale = window.innerWidth < 640 ? 0.65 : 0.85;
+      const containerRect = container.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      const rootRect = rootEl.getBoundingClientRect();
+
+      const rootCenterXUnscaled = (rootRect.left + rootRect.width / 2 - canvasRect.left) / scale;
+      const rootTopUnscaled = (rootRect.top - canvasRect.top) / scale;
+      const baseCanvasLeft = canvasRect.left - position.x;
+      const baseCanvasTop = canvasRect.top - position.y;
+
+      const desiredRootCenterX = containerRect.left + containerRect.width / 2;
+      const desiredRootTop = containerRect.top + 36;
+
+      setIsAnimatingPan(smooth);
+      setActiveBranchId(null);
+      setScale(targetScale);
+      setPosition({
+        x: desiredRootCenterX - (baseCanvasLeft + rootCenterXUnscaled * targetScale),
+        y: desiredRootTop - (baseCanvasTop + rootTopUnscaled * targetScale),
+      });
+    },
+    [scale, position]
+  );
+
+  const handleJumpToBranch = useCallback((branchId: string) => {
+    const container = containerRef.current;
+    const branchEl = branchRefs.current[branchId];
+    if (!container || !branchEl) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const branchRect = branchEl.getBoundingClientRect();
+    const desiredCenterX = containerRect.left + containerRect.width / 2;
+    const desiredTopY = containerRect.top + 28;
+    const dx = desiredCenterX - (branchRect.left + branchRect.width / 2);
+    const dy = desiredTopY - branchRect.top;
+
+    setIsAnimatingPan(true);
+    setActiveBranchId(branchId);
+    setPosition(prev => ({ x: prev.x + dx, y: prev.y + dy }));
+  }, []);
 
   // Handle opening and initial monarch
   useEffect(() => {
     if (isOpen) {
-      setScale(1);
-      setPosition({ x: 0, y: 0 });
+      setIsAnimatingPan(false);
+      setActiveBranchId(null);
 
       if (initialMonarchId) {
         const found = monarchs.find(m => m.id === initialMonarchId);
@@ -54,6 +143,36 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
       setActiveView('overview');
     }
   }, [isOpen, initialMonarchId, monarchs]);
+
+  // Center tree on root node when overview opens
+  useEffect(() => {
+    if (!isOpen || activeView !== 'overview') return;
+    const frameId = requestAnimationFrame(() => {
+      const container = containerRef.current;
+      const canvas = canvasRef.current;
+      const rootEl = rootNodeRef.current;
+      if (!container || !canvas || !rootEl) return;
+
+      const targetScale = window.innerWidth < 640 ? 0.65 : 0.85;
+      const containerRect = container.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      const rootRect = rootEl.getBoundingClientRect();
+
+      const rootCenterXUnscaled = (rootRect.left + rootRect.width / 2 - canvasRect.left) / scale;
+      const rootTopUnscaled = (rootRect.top - canvasRect.top) / scale;
+      const baseCanvasLeft = canvasRect.left - position.x;
+      const baseCanvasTop = canvasRect.top - position.y;
+
+      setIsAnimatingPan(false);
+      setScale(targetScale);
+      setPosition({
+        x: containerRect.left + containerRect.width / 2 - (baseCanvasLeft + rootCenterXUnscaled * targetScale),
+        y: containerRect.top + 36 - (baseCanvasTop + rootTopUnscaled * targetScale),
+      });
+    });
+    return () => cancelAnimationFrame(frameId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, activeView]);
 
   const handleSelectMonarch = (m: Monarch) => {
     setSelectedMonarch(m);
@@ -94,11 +213,12 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
   const handleWheel = (e: React.WheelEvent) => {
     const zoomSensitivity = 0.001;
     const delta = -e.deltaY * zoomSensitivity;
-    setScale(prev => Math.min(Math.max(0.2, prev + delta), 3));
+    zoomTo(scale + delta, false);
   };
 
   // Touch support for dragging and zooming
   const handleTouchStart = (e: React.TouchEvent) => {
+    setIsAnimatingPan(false);
     if (e.touches.length === 1) {
       setIsDragging(true);
       dragStart.current = { x: e.touches[0].clientX - position.x, y: e.touches[0].clientY - position.y };
@@ -122,7 +242,7 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const distance = Math.hypot(dx, dy);
       const newScale = initialScale.current * (distance / initialPinchDistance.current);
-      setScale(Math.min(Math.max(0.2, newScale), 3));
+      setScale(Math.min(Math.max(MIN_SCALE, newScale), MAX_SCALE));
     }
   };
 
@@ -138,6 +258,7 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
+    setIsAnimatingPan(false);
     setIsDragging(true);
     dragStart.current = { x: e.clientX - position.x, y: e.clientY - position.y };
   };
@@ -161,60 +282,70 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
   const branches = [
     {
       id: 'Merovingian',
+      shortLabel: t('house_Merovingian', 'Merovingian'),
       title: t('houseOf', { house: t('house_Merovingian', 'Merovingian') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Merovingian'),
     },
     {
       id: 'Carolingian',
+      shortLabel: t('house_Carolingian', 'Carolingian'),
       title: t('houseOf', { house: t('house_Carolingian', 'Carolingian') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Carolingian'),
     },
     {
       id: 'Robertian',
+      shortLabel: t('house_Robertian', 'Robertian'),
       title: t('houseOf', { house: t('house_Robertian', 'Robertian') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Robertian'),
     },
     {
       id: 'Bosonid',
+      shortLabel: t('house_Bosonid', 'Bosonid'),
       title: t('houseOf', { house: t('house_Bosonid', 'Bosonid') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Bosonid'),
     },
     {
       id: 'Capet',
+      shortLabel: t('house_Capet', 'Capet'),
       title: t('houseOf', { house: t('house_Capet', 'Capet') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Capet'),
     },
     {
       id: 'Valois',
+      shortLabel: t('house_Valois', 'Valois'),
       title: t('houseOf', { house: t('house_Valois', 'Valois') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Valois'),
     },
     {
       id: 'Bourbon',
+      shortLabel: t('house_Bourbon', 'Bourbon'),
       title: t('houseOf', { house: t('house_Bourbon', 'Bourbon') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Bourbon'),
     },
     {
       id: 'Bonaparte',
+      shortLabel: t('house_Bonaparte', 'Bonaparte'),
       title: t('houseOf', { house: t('house_Bonaparte', 'Bonaparte') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Bonaparte'),
     },
     {
       id: 'Orléans',
+      shortLabel: t('house_Orléans', 'Orléans'),
       title: t('houseOf', { house: t('house_Orléans', 'Orléans') }),
       isRepublic: false,
       leaders: royalMonarchs.filter(m => m.house === 'Orléans'),
     },
     {
       id: 'Republic',
+      shortLabel: t('presidentsShort', 'Presidents'),
       title: t('frenchPresidents') || 'French Presidents',
       isRepublic: true,
       leaders: presidentMonarchs.slice().sort((a, b) => a.reignStart - b.reignStart),
@@ -309,53 +440,148 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
             />
           )
         ) : (
-          <div
-            className="flex-1 overflow-hidden relative bg-slate-900/90 cursor-grab active:cursor-grabbing"
-            ref={containerRef}
-            onWheel={handleWheel}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            onTouchCancel={handleTouchEnd}
-          >
-            {/* Background decoration */}
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(245,158,11,0.05)_0%,transparent_100%)] pointer-events-none"></div>
-
-            {/* Draggable/Zoomable Container */}
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            {/* Dynasty & Republic Quick-Jump Navigation Bar */}
             <div
-              className="absolute origin-top-left transition-transform duration-75 ease-out"
-              style={{
-                transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
-                padding: '100px 50vw 50vh 50vw',
-                left: '-50vw',
-              }}
+              role="navigation"
+              aria-label={t('jumpToDynasty', 'Jump to dynasty')}
+              className="px-3 sm:px-4 py-2 bg-slate-900/95 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-shrink-0 z-20"
             >
-              <div className="flex flex-col items-center min-w-max pb-32">
-                {/* Root Node */}
-                <div className="flex flex-col items-center relative z-20">
-                  <div className="bg-gradient-to-b from-amber-400 to-amber-600 text-black px-10 py-4 rounded-2xl font-bold text-2xl shadow-[0_0_30px_rgba(245,158,11,0.3)] border-2 border-amber-300 pointer-events-auto">
-                    {t('crownOfFrance')}
+              <span className="text-[11px] font-semibold text-slate-400 whitespace-nowrap shrink-0 mr-1">
+                {t('jumpTo', 'Jump to')}:
+              </span>
+              {branches.map(branch => {
+                if (!branch.leaders || branch.leaders.length === 0) return null;
+                const isActive = activeBranchId === branch.id;
+                return (
+                  <button
+                    key={branch.id}
+                    type="button"
+                    onClick={() => handleJumpToBranch(branch.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 border ${
+                      isActive
+                        ? branch.isRepublic
+                          ? 'bg-blue-600 text-white border-blue-400 shadow-sm'
+                          : 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                        : branch.isRepublic
+                        ? 'bg-slate-800/80 text-blue-300 border-slate-700 hover:border-blue-400/60 hover:bg-slate-800'
+                        : 'bg-slate-800/80 text-slate-200 border-slate-700 hover:border-amber-400/60 hover:text-amber-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    {branch.shortLabel}
+                    <span className={`ml-1 text-[10px] tabular-nums ${isActive ? 'opacity-80' : 'text-slate-400'}`}>
+                      ({branch.leaders.length})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              dir="ltr"
+              className="flex-1 overflow-hidden relative bg-slate-900/90 cursor-grab active:cursor-grabbing"
+              ref={containerRef}
+              onWheel={handleWheel}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchEnd}
+            >
+              {/* Background decoration */}
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(245,158,11,0.05)_0%,transparent_100%)] pointer-events-none"></div>
+
+              {/* Floating On-Screen Zoom & Reset Controls */}
+              <div
+                onMouseDown={e => e.stopPropagation()}
+                onTouchStart={e => e.stopPropagation()}
+                onWheel={e => e.stopPropagation()}
+                className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5 z-30 flex items-center gap-1 p-1 bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-xl shadow-2xl"
+              >
+                <button
+                  type="button"
+                  onClick={() => zoomTo(scale - 0.2)}
+                  disabled={scale <= MIN_SCALE}
+                  aria-label={t('zoomOut', 'Zoom out')}
+                  title={t('zoomOut', 'Zoom out')}
+                  className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-200 hover:bg-slate-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Minus size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => zoomTo(1)}
+                  title={t('zoomTo100', 'Reset zoom to 100%')}
+                  className="px-2 h-9 text-xs font-mono font-semibold text-slate-200 hover:text-amber-300 tabular-nums min-w-[3.2rem] text-center transition-colors"
+                >
+                  {Math.round(scale * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => zoomTo(scale + 0.2)}
+                  disabled={scale >= MAX_SCALE}
+                  aria-label={t('zoomIn', 'Zoom in')}
+                  title={t('zoomIn', 'Zoom in')}
+                  className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-200 hover:bg-slate-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Plus size={16} />
+                </button>
+                <div className="w-px h-5 bg-slate-700 mx-0.5" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => handleResetView(true)}
+                  aria-label={t('resetView', 'Reset view')}
+                  title={t('resetView', 'Reset view')}
+                  className="h-9 px-2.5 flex items-center gap-1.5 rounded-lg text-xs font-semibold text-amber-300 hover:bg-slate-800 hover:text-amber-200 transition-colors whitespace-nowrap"
+                >
+                  <RotateCcw size={14} />
+                  <span className="hidden sm:inline">{t('resetView', 'Reset View')}</span>
+                </button>
+              </div>
+
+              {/* Draggable/Zoomable Container */}
+              <div
+                ref={canvasRef}
+                className={`absolute origin-top-left ${
+                  isAnimatingPan ? 'transition-transform duration-300 ease-out' : 'transition-none'
+                }`}
+                style={{
+                  transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
+                  padding: '60px 50vw 50vh 50vw',
+                  left: '-50vw',
+                }}
+              >
+                <div className="flex flex-col items-center min-w-max pb-32">
+                  {/* Root Node */}
+                  <div ref={rootNodeRef} className="flex flex-col items-center relative z-20">
+                    <div className="bg-gradient-to-b from-amber-400 to-amber-600 text-black px-10 py-4 rounded-2xl font-bold text-2xl shadow-[0_0_30px_rgba(245,158,11,0.3)] border-2 border-amber-300 pointer-events-auto">
+                      {t('crownOfFrance')}
+                    </div>
+                    {/* Trunk line going down to horizontal branch */}
+                    <div className="w-1 h-12 bg-gradient-to-b from-amber-500 to-amber-600/50"></div>
                   </div>
-                  {/* Trunk line going down to horizontal branch */}
-                  <div className="w-1 h-12 bg-gradient-to-b from-amber-500 to-amber-600/50"></div>
-                </div>
 
-                {/* Branches: Royal Houses and French Presidents */}
-                <div className="flex items-start justify-center relative w-full">
-                  {branches.map((branch, index) => {
-                    const isFirst = index === 0;
-                    const isLast = index === branches.length - 1;
-                    const isMiddle = !isFirst && !isLast;
-                    const branchLeaders = branch.leaders;
+                  {/* Branches: Royal Houses and French Presidents */}
+                  <div className="flex items-start justify-center relative w-full">
+                    {branches.map((branch, index) => {
+                      const isFirst = index === 0;
+                      const isLast = index === branches.length - 1;
+                      const isMiddle = !isFirst && !isLast;
+                      const branchLeaders = branch.leaders;
 
-                    if (!branchLeaders || branchLeaders.length === 0) return null;
+                      if (!branchLeaders || branchLeaders.length === 0) return null;
 
-                    return (
-                      <div key={branch.id} className="flex flex-col items-center relative px-4 sm:px-8 flex-1">
+                      return (
+                        <div
+                          key={branch.id}
+                          ref={el => {
+                            branchRefs.current[branch.id] = el;
+                          }}
+                          className="flex flex-col items-center relative px-4 sm:px-8 flex-1"
+                        >
                         {/* Horizontal Line */}
                         {isFirst && !isLast && <div className="absolute top-0 right-0 w-1/2 h-1 bg-amber-600/50"></div>}
                         {isLast && !isFirst && <div className="absolute top-0 left-0 w-1/2 h-1 bg-amber-600/50"></div>}
@@ -407,6 +633,8 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
                                   <img
                                     src={monarch.imageUrl}
                                     alt={getMonarchName(monarch)}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="w-full h-full object-cover object-top"
                                     draggable="false"
                                   />
@@ -492,6 +720,7 @@ const FamilyTreeModal: React.FC<FamilyTreeModalProps> = ({
                 </div>
               </div>
             </div>
+          </div>
           </div>
         )}
       </div>

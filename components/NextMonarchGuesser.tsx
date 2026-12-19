@@ -53,6 +53,12 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
     return [...monarchs].sort((a, b) => getMonarchName(a).localeCompare(getMonarchName(b)));
   }, [monarchs, i18n.language]);
 
+  const getHouseName = (house: string) => {
+    const key = `house_${house}`;
+    const trans = t(key);
+    return trans !== key ? trans : house;
+  };
+
   // Instant filtering on typed search term
   const filteredMonarchs = useMemo(() => {
     const trimmed = searchTerm.trim().toLowerCase();
@@ -62,7 +68,7 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
       const nameMatch = getMonarchName(m).toLowerCase().includes(trimmed);
       const enNameMatch = m.name.toLowerCase().includes(trimmed);
       const yearMatch = `${m.reignStart}`.includes(trimmed) || (m.reignEnd ? `${m.reignEnd}`.includes(trimmed) : false);
-      const houseMatch = m.house.toLowerCase().includes(trimmed);
+      const houseMatch = m.house.toLowerCase().includes(trimmed) || getHouseName(m.house).toLowerCase().includes(trimmed);
       return nameMatch || enNameMatch || yearMatch || houseMatch;
     });
   }, [sortedMonarchs, searchTerm, i18n.language]);
@@ -126,7 +132,7 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
   };
 
   const selectClasses = [
-    'w-full bg-slate-800/90 border border-slate-600 rounded-xl pl-9 pr-14 py-2 sm:py-2.5 text-sm sm:text-base text-white focus:outline-none focus:ring-2 transition-all duration-300 disabled:opacity-50 shadow-inner',
+    'w-full bg-slate-800/90 border border-slate-600 rounded-xl ps-9 pe-14 py-2 sm:py-2.5 text-sm sm:text-base text-white focus:outline-none focus:ring-2 transition-all duration-300 disabled:opacity-50 shadow-inner',
     feedback === 'correct'
       ? 'border-green-500 ring-green-500 bg-green-950/60'
       : feedback === 'incorrect'
@@ -148,7 +154,7 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
     <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full">
       <div ref={wrapperRef} className="relative w-full flex-grow">
         {/* Search Icon */}
-        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-base">
+        <div className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-base">
           🔍
         </div>
 
@@ -173,14 +179,14 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
           disabled={disabled || !!feedback}
           placeholder={t('selectMonarch')}
           className={selectClasses}
-          aria-label="Search and select from list"
+          aria-label={t('selectSuccessor')}
           role="combobox"
           aria-expanded={isOpen}
           aria-autocomplete="list"
         />
 
-        {/* Action icons on right: clear & dropdown chevron */}
-        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+        {/* Action icons on trailing side: clear & dropdown chevron */}
+        <div className="absolute end-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {searchTerm && !disabled && !feedback && (
             <button
               type="button"
@@ -192,7 +198,7 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
                 inputRef.current?.focus();
               }}
               className="text-slate-400 hover:text-white p-1 rounded transition-colors text-xs font-bold"
-              aria-label="Clear search"
+              aria-label={t('clearFilters')}
             >
               ✕
             </button>
@@ -207,7 +213,7 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
               }
             }}
             className="text-slate-400 hover:text-amber-400 p-1.5 rounded transition-colors"
-            aria-label="Toggle dropdown list"
+            aria-label={t('selectSuccessor')}
           >
             <span className={`inline-block transform transition-transform text-xs ${isOpen ? 'rotate-180' : ''}`}>
               ▼
@@ -258,18 +264,18 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
                       </div>
 
                       {/* Name & House */}
-                      <div className="truncate">
+                      <div className="truncate text-start">
                         <p className="text-sm font-semibold truncate">
                           {displayName}
                         </p>
                         <p className="text-[11px] text-slate-400 truncate">
-                          {monarch.house}
+                          {getHouseName(monarch.house)}
                         </p>
                       </div>
                     </div>
 
                     {/* Reign Years */}
-                    <div className="flex-shrink-0 text-right">
+                    <div className="flex-shrink-0 text-end">
                       <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/60 text-slate-300">
                         {monarch.reignStart} – {monarch.reignEnd ?? t('present')}
                       </span>

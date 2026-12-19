@@ -3,6 +3,7 @@ import { Monarch } from '../types';
 import { useTranslation } from 'react-i18next';
 import { getLocalizedGenealogy, getMonarchName as localizeMonarchName, getMonarchTitle as localizeMonarchTitle, getMonarchContext as localizeMonarchContext } from '../services/contentLocalization';
 import { TenureHighlightsSection } from './TenureHighlightsSection';
+import { LeaderPicker } from './LeaderPicker';
 
 interface MonarchFamilyTreeViewProps {
   selectedMonarch: Monarch;
@@ -21,12 +22,6 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
 
   const royalMonarchs = useMemo(() => {
     return allMonarchs.filter(m => m.house !== 'Republic');
-  }, [allMonarchs]);
-
-  const presidentMonarchs = useMemo(() => {
-    return allMonarchs
-      .filter(m => m.house === 'Republic')
-      .sort((a, b) => a.reignStart - b.reignStart);
   }, [allMonarchs]);
 
   const genealogy = useMemo(() => {
@@ -96,38 +91,13 @@ export const MonarchFamilyTreeView: React.FC<MonarchFamilyTreeViewProps> = ({
           </div>
         </div>
 
-        {/* Quick Monarch Selector */}
-        <div className="flex items-center gap-2 flex-1 sm:flex-initial min-w-[200px] sm:min-w-[280px]">
-          <label htmlFor="monarch-select" className="text-xs text-slate-400 whitespace-nowrap">
-            👑
-          </label>
-          <select
-            id="monarch-select"
-            value={selectedMonarch.id}
-            onChange={e => {
-              const found = allMonarchs.find(m => m.id === Number(e.target.value));
-              if (found) onSelectMonarch(found);
-            }}
-            className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500 font-medium"
-          >
-            <optgroup label={t('frenchMonarchs', 'French Monarchs')} className="bg-slate-900 text-amber-400 font-semibold">
-              {royalMonarchs.map(m => (
-                <option key={m.id} value={m.id} className="bg-slate-800 text-slate-100 font-normal">
-                  {getMonarchName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')}) - {getHouseName(m.house)}
-                </option>
-              ))}
-            </optgroup>
-            {presidentMonarchs.length > 0 && (
-              <optgroup label={t('frenchPresidents', 'French Presidents')} className="bg-slate-900 text-blue-400 font-semibold">
-                {presidentMonarchs.map(m => (
-                  <option key={m.id} value={m.id} className="bg-slate-800 text-slate-100 font-normal">
-                    {getMonarchName(m)} ({m.reignStart}–{m.reignEnd ?? t('present')})
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-        </div>
+        {/* Searchable Leader Picker (Monarchs & Presidents) */}
+        <LeaderPicker
+          selectedLeader={selectedMonarch}
+          allLeaders={allMonarchs}
+          onSelect={onSelectMonarch}
+          theme="amber"
+        />
       </div>
 
       <div className="max-w-5xl mx-auto space-y-8">

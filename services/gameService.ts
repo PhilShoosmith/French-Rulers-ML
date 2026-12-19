@@ -1,6 +1,6 @@
 
-import { Monarch } from '../types';
-import { ROUNDS_PER_GAME } from '../constants';
+import { EraFilter, Monarch } from '../types';
+import { HISTORICAL_PERIODS, ROUNDS_PER_GAME } from '../constants';
 
 // This file can be updated via the in-game admin panel.
 export const allMonarchs: Monarch[] = [
@@ -2872,14 +2872,32 @@ export const allMonarchs: Monarch[] = [
   }
 ];
 
-export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
-  const shuffled = [...sourceMonarchs].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, ROUNDS_PER_GAME);
+const shuffleMonarchs = (list: Monarch[]): Monarch[] => {
+  const result = [...list];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
 };
 
-export const getSuccessorGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
-  // Exclude the last monarch as they have no successor in the list
-  const eligibleMonarchs = sourceMonarchs.slice(0, -1);
-  const shuffled = [...eligibleMonarchs].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, ROUNDS_PER_GAME);
+export const filterMonarchsByEra = (sourceMonarchs: Monarch[], era: EraFilter = 'all'): Monarch[] => {
+  if (era === 'all') return sourceMonarchs;
+  const period = HISTORICAL_PERIODS.find(p => p.name === era);
+  if (!period) return sourceMonarchs;
+  return sourceMonarchs.filter(m => m.reignStart >= period.start && m.reignStart < period.end);
+};
+
+export const getGameMonarchs = (sourceMonarchs: Monarch[], era: EraFilter = 'all'): Monarch[] => {
+  const eligible = filterMonarchsByEra(sourceMonarchs, era);
+  const pool = eligible.length > 0 ? eligible : sourceMonarchs;
+  return shuffleMonarchs(pool).slice(0, Math.min(ROUNDS_PER_GAME, pool.length));
+};
+
+export const getSuccessorGameMonarchs = (sourceMonarchs: Monarch[], era: EraFilter = 'all'): Monarch[] => {
+  // Exclude the very last monarch in the full list since they have no successor
+  const withSuccessor = sourceMonarchs.slice(0, -1);
+  const eligible = filterMonarchsByEra(withSuccessor, era);
+  const pool = eligible.length > 0 ? eligible : withSuccessor;
+  return shuffleMonarchs(pool).slice(0, Math.min(ROUNDS_PER_GAME, pool.length));
 };

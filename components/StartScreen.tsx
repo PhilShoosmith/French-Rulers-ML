@@ -1,13 +1,22 @@
 
-import React, { useState, useRef, useEffect } from 'react';
-import { Monarch, GameMode } from '../types';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Difficulty, EraFilter, GameMode, Monarch, PlayerProgress } from '../types';
+import { DIFFICULTY_CONFIGS, HISTORICAL_PERIODS, ROUNDS_PER_GAME } from '../constants';
+import { countMasteredRulers } from '../services/progressService';
+import { filterMonarchsByEra } from '../services/gameService';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw, Music } from 'lucide-react';
+import { RefreshCw, Music, BarChart3 } from 'lucide-react';
 import { audioService } from '../services/audioService';
 
 interface StartScreenProps {
   onStart: (mode: GameMode) => void;
   monarchs: Monarch[];
+  difficulty: Difficulty;
+  onDifficultyChange: (difficulty: Difficulty) => void;
+  era: EraFilter;
+  onEraChange: (era: EraFilter) => void;
+  progress: PlayerProgress;
+  onShowProgress: () => void;
   onShowInstructions: () => void;
   onStartReview: () => void;
   onShowPrivacy: () => void;
@@ -16,10 +25,44 @@ interface StartScreenProps {
   onShowFamilyTree: () => void;
 }
 
-const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInstructions, onStartReview, onShowPrivacy, onShowTerms, onShowHallOfFame, onShowFamilyTree }) => {
+const StartScreen: React.FC<StartScreenProps> = ({
+  onStart,
+  monarchs,
+  difficulty,
+  onDifficultyChange,
+  era,
+  onEraChange,
+  progress,
+  onShowProgress,
+  onShowInstructions,
+  onStartReview,
+  onShowPrivacy,
+  onShowTerms,
+  onShowHallOfFame,
+  onShowFamilyTree,
+}) => {
   const { t, i18n } = useTranslation();
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
+
+  const activeDifficulty = DIFFICULTY_CONFIGS[difficulty];
+  const masteredCount = useMemo(
+    () => countMasteredRulers(monarchs, progress),
+    [monarchs, progress]
+  );
+  const eraOptions = useMemo(() => {
+    return HISTORICAL_PERIODS.map(period => ({
+      name: period.name as Exclude<EraFilter, 'all'>,
+      start: period.start,
+      end: period.end,
+      count: monarchs.filter(m => m.reignStart >= period.start && m.reignStart < period.end).length,
+    }));
+  }, [monarchs]);
+  const selectedEraCount = useMemo(
+    () => filterMonarchsByEra(monarchs, era).length,
+    [monarchs, era]
+  );
+  const roundsForSelection = Math.min(ROUNDS_PER_GAME, selectedEraCount);
 
   // Background Music state (Handel: Sarabande)
   const [isMusicPlaying, setIsMusicPlaying] = useState<boolean>(() => audioService.isBackgroundPlaying());
@@ -52,13 +95,43 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
     }
   };
 
-  const [dailyFactMonarch, setDailyFactMonarch] = useState<Monarch | null>(() => {
-    if (!monarchs || monarchs.length === 0) return null;
-    const withContext = monarchs.filter(m => m.context && m.context.trim().length > 0);
-    const pool = withContext.length > 0 ? withContext : monarchs;
-    return pool[Math.floor(Math.random() * pool.length)];
-  });
+  const todayDateKey = useMemo(() => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }, []);
 
+  const formattedTodayDate = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat(i18n.language || 'en', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).format(new Date());
+    } catch {
+      return todayDateKey;
+    }
+  }, [i18n.language, todayDateKey]);
+
+  const getDailySeededMonarch = (list: Monarch[], dateKey: string): Monarch | null => {
+    if (!list || list.length === 0) return null;
+    const withContext = list.filter(m => m.context && m.context.trim().length > 0);
+    const pool = withContext.length > 0 ? withContext : list;
+    let hash = 2166136261;
+    for (let i = 0; i < dateKey.length; i++) {
+      hash ^= dateKey.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const index = (hash >>> 0) % pool.length;
+    return pool[index];
+  };
+
+  const [dailyFactMonarch, setDailyFactMonarch] = useState<Monarch | null>(() =>
+    getDailySeededMonarch(monarchs, todayDateKey)
+  );
+  const [isTodaysSeededFact, setIsTodaysSeededFact] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefreshFact = () => {
@@ -76,6 +149,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
 
     setTimeout(() => {
       setDailyFactMonarch(next);
+      setIsTodaysSeededFact(false);
       setIsRefreshing(false);
     }, 200);
   };
@@ -97,32 +171,51 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Get all available portraits for the carousel
-  const allPortraits = monarchs
-    .map(monarch => ({
+  // Curate ~24 evenly-spaced portraits across all eras for the blurred ambient backdrop
+  const carouselPortraits = useMemo(() => {
+    const valid = monarchs.filter(m => Boolean(m.imageUrl));
+    const targetCount = 24;
+    const sampled =
+      valid.length <= targetCount
+        ? valid
+        : Array.from({ length: targetCount }, (_, i) => {
+            const idx = Math.floor((i * valid.length) / targetCount);
+            return valid[idx];
+          });
+
+    return sampled.map(monarch => ({
       id: monarch.id,
-      name: i18n.language === 'fr' && monarch.nameFr ? monarch.nameFr : i18n.language === 'ja' && monarch.nameJa ? monarch.nameJa : i18n.language === 'zh' && monarch.nameZh ? monarch.nameZh : i18n.language === 'es' && monarch.nameEs ? monarch.nameEs : i18n.language === 'hi' && monarch.nameHi ? monarch.nameHi : i18n.language === 'ar' && monarch.nameAr ? monarch.nameAr : monarch.name,
+      name:
+        i18n.language === 'fr' && monarch.nameFr ? monarch.nameFr :
+        i18n.language === 'ja' && monarch.nameJa ? monarch.nameJa :
+        i18n.language === 'zh' && monarch.nameZh ? monarch.nameZh :
+        i18n.language === 'es' && monarch.nameEs ? monarch.nameEs :
+        i18n.language === 'hi' && monarch.nameHi ? monarch.nameHi :
+        i18n.language === 'ar' && monarch.nameAr ? monarch.nameAr :
+        monarch.name,
       url: monarch.imageUrl,
-    }))
-    .filter(p => p.url); // Filter out any monarchs that might be missing a portrait URL
+    }));
+  }, [monarchs, i18n.language]);
 
   // Calculate a dynamic duration to keep the scroll speed consistent
-  const animationDuration = allPortraits.length * 5; // 5 seconds per portrait for a slow, ambient scroll
+  const animationDuration = carouselPortraits.length * 5; // 5 seconds per portrait for a slow, ambient scroll
 
   return (
     <div className="w-full h-[100dvh] max-h-[100dvh] flex flex-col justify-between relative overflow-hidden">
       {/* Background Portrait Carousel */}
-      <div className="absolute inset-0 flex items-center opacity-20 scale-110 blur-sm pointer-events-none">
+      <div dir="ltr" className="absolute inset-0 flex items-center opacity-20 scale-110 blur-sm pointer-events-none" aria-hidden="true">
         <div 
-          className="flex-shrink-0 flex items-center"
+          className="ambient-portrait-track flex-shrink-0 flex items-center"
           style={{ animation: `scroll ${animationDuration}s linear infinite` }}
         >
-          {/* Render the list of portraits twice for a seamless infinite loop */}
-          {[...allPortraits, ...allPortraits].map((portrait, index) => (
+          {/* Render the curated portraits twice for a seamless infinite loop */}
+          {[...carouselPortraits, ...carouselPortraits].map((portrait, index) => (
             <div key={`${portrait.id}-${index}`} className="w-48 h-64 md:w-64 md:h-80 flex-shrink-0 mx-2">
               <img 
                 src={portrait.url} 
-                alt={portrait.name} 
+                alt=""
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-top rounded-lg shadow-lg" 
               />
             </div>
@@ -137,14 +230,14 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
           type="button"
           onClick={handleToggleSound}
           className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border bg-slate-900/85 border-slate-700/80 hover:border-amber-500/50 backdrop-blur-md text-white shadow-xl transition-all duration-200 cursor-pointer focus:outline-none group"
-          title="Handel: Sarabande"
-          aria-label="Handel: Sarabande"
+          title={t('bgMusicTrack')}
+          aria-label={t('bgMusicTrack')}
         >
           <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center transition-colors ${isSoundOn ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-800 text-slate-400 group-hover:text-slate-200'}`}>
             <Music size={12} className={isSoundOn ? 'animate-pulse' : 'opacity-60'} />
           </div>
           <span className="text-[11px] sm:text-xs font-semibold text-slate-200 group-hover:text-amber-300 tracking-wide whitespace-nowrap">
-            Handel: Sarabande
+            {t('bgMusicTrack')}
           </span>
         </button>
 
@@ -196,52 +289,52 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
           </button>
 
           {isLangMenuOpen && (
-            <div className="absolute right-0 mt-1 w-36 bg-slate-800 border border-slate-700 rounded-lg shadow-xl overflow-hidden flex flex-col animate-fade-in z-50">
+            <div className="absolute end-0 mt-1 w-36 bg-slate-800 border border-slate-700 rounded-lg shadow-xl overflow-hidden flex flex-col animate-fade-in z-50">
               <button 
                 onClick={() => { i18n.changeLanguage('en'); setIsLangMenuOpen(false); }}
-                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-left hover:bg-slate-700 transition-colors ${i18n.language === 'en' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
+                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-start hover:bg-slate-700 transition-colors ${i18n.language === 'en' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
               >
                 <img src="https://flagcdn.com/w20/gb.png" srcSet="https://flagcdn.com/w40/gb.png 2x" width="18" alt="UK Flag" className="rounded-sm" />
                 {t('english')}
               </button>
               <button 
                 onClick={() => { i18n.changeLanguage('zh'); setIsLangMenuOpen(false); }}
-                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-left hover:bg-slate-700 transition-colors ${i18n.language === 'zh' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
+                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-start hover:bg-slate-700 transition-colors ${i18n.language === 'zh' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
               >
                 <img src="https://flagcdn.com/w20/cn.png" srcSet="https://flagcdn.com/w40/cn.png 2x" width="18" alt="Chinese Flag" className="rounded-sm" />
                 {t('chinese')}
               </button>
               <button 
                 onClick={() => { i18n.changeLanguage('hi'); setIsLangMenuOpen(false); }}
-                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-left hover:bg-slate-700 transition-colors ${i18n.language === 'hi' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
+                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-start hover:bg-slate-700 transition-colors ${i18n.language === 'hi' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
               >
                 <img src="https://flagcdn.com/w20/in.png" srcSet="https://flagcdn.com/w40/in.png 2x" width="18" alt="Indian Flag" className="rounded-sm" />
                 {t('hindi')}
               </button>
               <button 
                 onClick={() => { i18n.changeLanguage('es'); setIsLangMenuOpen(false); }}
-                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-left hover:bg-slate-700 transition-colors ${i18n.language === 'es' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
+                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-start hover:bg-slate-700 transition-colors ${i18n.language === 'es' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
               >
                 <img src="https://flagcdn.com/w20/es.png" srcSet="https://flagcdn.com/w40/es.png 2x" width="18" alt="Spanish Flag" className="rounded-sm" />
                 {t('spanish')}
               </button>
               <button 
                 onClick={() => { i18n.changeLanguage('ar'); setIsLangMenuOpen(false); }}
-                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-left hover:bg-slate-700 transition-colors ${i18n.language === 'ar' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
+                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-start hover:bg-slate-700 transition-colors ${i18n.language === 'ar' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
               >
                 <img src="https://flagcdn.com/w20/sa.png" srcSet="https://flagcdn.com/w40/sa.png 2x" width="18" alt="Saudi Arabia Flag" className="rounded-sm" />
                 {t('arabic')}
               </button>
               <button 
                 onClick={() => { i18n.changeLanguage('fr'); setIsLangMenuOpen(false); }}
-                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-left hover:bg-slate-700 transition-colors ${i18n.language === 'fr' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
+                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-start hover:bg-slate-700 transition-colors ${i18n.language === 'fr' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
               >
                 <img src="https://flagcdn.com/w20/fr.png" srcSet="https://flagcdn.com/w40/fr.png 2x" width="18" alt="French Flag" className="rounded-sm" />
                 {t('french')}
               </button>
               <button 
                 onClick={() => { i18n.changeLanguage('ja'); setIsLangMenuOpen(false); }}
-                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-left hover:bg-slate-700 transition-colors ${i18n.language === 'ja' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
+                className={`flex items-center gap-3 px-3 py-1.5 text-xs sm:text-sm text-start hover:bg-slate-700 transition-colors ${i18n.language === 'ja' ? 'bg-slate-700/50 text-blue-400 font-bold' : 'text-white'}`}
               >
                 <img src="https://flagcdn.com/w20/jp.png" srcSet="https://flagcdn.com/w40/jp.png 2x" width="18" alt="Japanese Flag" className="rounded-sm" />
                 {t('japanese')}
@@ -263,69 +356,151 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
               {t('subtitle')}
             </p>
             
+            {/* Compact Era & Difficulty Setup Bar */}
+            <div className="mt-2 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-700/60 flex flex-col gap-2 animate-fade-in-up animation-delay-300">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                {/* Era Selector */}
+                <div className="flex-1 min-w-0">
+                  <label htmlFor="era-select" className="sr-only">{t('eraFilter', 'Historical Era')}</label>
+                  <select
+                    id="era-select"
+                    value={era}
+                    onChange={(e) => onEraChange(e.target.value as EraFilter)}
+                    className="w-full bg-slate-900/80 border border-slate-600/80 hover:border-slate-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-slate-100 font-medium focus:outline-none focus:border-blue-400 transition-colors"
+                  >
+                    <option value="all" className="bg-slate-900 text-slate-100">
+                      {t('allEras', 'All Eras')} ({monarchs.length})
+                    </option>
+                    {eraOptions.map(opt => (
+                      <option key={opt.name} value={opt.name} className="bg-slate-900 text-slate-100">
+                        {t(`period_${opt.name.replace(' & ', 'And')}`, opt.name)} ({opt.start}–{opt.end} · {opt.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Difficulty Segmented Control */}
+                <div
+                  role="group"
+                  aria-label={t('difficulty', 'Difficulty')}
+                  className="grid grid-cols-3 gap-1 p-1 bg-slate-900/80 border border-slate-700/80 rounded-lg flex-shrink-0"
+                >
+                  {(['easy', 'standard', 'historian'] as Difficulty[]).map((level) => {
+                    const isActive = difficulty === level;
+                    return (
+                      <button
+                        key={level}
+                        type="button"
+                        onClick={() => onDifficultyChange(level)}
+                        className={`px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                          isActive
+                            ? level === 'historian'
+                              ? 'bg-amber-500 text-slate-950 shadow-sm'
+                              : 'bg-blue-600 text-white shadow-sm'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {t(`difficulty_${level}`, level === 'easy' ? 'Easy' : level === 'historian' ? 'Historian' : 'Standard')}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-400 tabular-nums">
+                <span>±{activeDifficulty.yearTolerance} {t('yearsShort', 'yrs')}</span>
+                <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
+                <span>{activeDifficulty.roundDuration}s / {t('round').toLowerCase()}</span>
+                <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
+                <span>{roundsForSelection} {t('roundsLabel', 'rounds')}</span>
+              </p>
+            </div>
+
             {/* 2-column layout on both mobile and desktop to minimize height */}
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 mt-2 sm:mt-3.5 animate-fade-in-up animation-delay-400">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 mt-2.5 sm:mt-3.5 animate-fade-in-up animation-delay-400">
                 {/* Column 1: Learning/Info */}
-                <div className="flex flex-col items-center gap-1.5 sm:gap-3 flex-1">
+                <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 flex-1">
                     <h3 className="text-amber-400 font-bold uppercase tracking-widest text-[10px] sm:text-xs md:text-sm mb-0.5">{t('learn')}</h3>
                     <button
                       onClick={onShowInstructions}
-                      className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 text-xs sm:text-sm md:text-base bg-yellow-400 text-slate-900 font-bold rounded-lg sm:rounded-xl hover:bg-yellow-300 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-400/50 border border-yellow-500 active:scale-95 truncate"
-                      aria-label="Show game instructions"
+                      className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-2.5 text-xs sm:text-sm md:text-base bg-yellow-400 text-slate-900 font-bold rounded-lg sm:rounded-xl hover:bg-yellow-300 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-400/50 border border-yellow-500 active:scale-95 truncate"
+                      aria-label={t('howToPlay')}
                     >
                       {t('howToPlay')}
                     </button>
                     <button
                       onClick={onStartReview}
-                      className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 text-xs sm:text-sm md:text-base bg-yellow-400 text-slate-900 font-bold rounded-lg sm:rounded-xl hover:bg-yellow-300 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-400/50 border border-yellow-500 active:scale-95 truncate"
-                      aria-label="Review all leaders"
+                      className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-2.5 text-xs sm:text-sm md:text-base bg-yellow-400 text-slate-900 font-bold rounded-lg sm:rounded-xl hover:bg-yellow-300 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-400/50 border border-yellow-500 active:scale-95 truncate"
+                      aria-label={t('reviewLeaders')}
                     >
                       {t('reviewLeaders')}
                     </button>
                     <button
                       onClick={onShowFamilyTree}
-                      className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 text-xs sm:text-sm md:text-base bg-yellow-400 text-slate-900 font-bold rounded-lg sm:rounded-xl hover:bg-yellow-300 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-400/50 border border-yellow-500 active:scale-95 truncate"
-                      aria-label="View Royal Family Tree"
+                      className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-2.5 text-xs sm:text-sm md:text-base bg-yellow-400 text-slate-900 font-bold rounded-lg sm:rounded-xl hover:bg-yellow-300 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-400/50 border border-yellow-500 active:scale-95 truncate"
+                      aria-label={t('familyTree')}
                     >
                       {t('familyTree')}
                     </button>
                 </div>
 
                 {/* Column 2: Play Modes */}
-                <div className="flex flex-col items-center gap-1.5 sm:gap-3 flex-1">
+                <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 flex-1">
                     <h3 className="text-blue-400 font-bold uppercase tracking-widest text-[10px] sm:text-xs md:text-sm mb-0.5">{t('play')}</h3>
                     <button
                         onClick={() => onStart('ruler')}
-                        className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 text-xs sm:text-sm md:text-base bg-blue-600 text-white font-bold rounded-lg sm:rounded-xl hover:bg-blue-500 transform active:scale-95 transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 truncate"
+                        className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-2.5 text-xs sm:text-sm md:text-base bg-blue-600 text-white font-bold rounded-lg sm:rounded-xl hover:bg-blue-500 transform active:scale-95 transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 truncate"
                     >
                         {t('guessRuler')}
                     </button>
                     <button
                         onClick={() => onStart('year')}
-                        className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 text-xs sm:text-sm md:text-base bg-blue-600 text-white font-bold rounded-lg sm:rounded-xl hover:bg-blue-500 transform active:scale-95 transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 truncate"
+                        className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-2.5 text-xs sm:text-sm md:text-base bg-blue-600 text-white font-bold rounded-lg sm:rounded-xl hover:bg-blue-500 transform active:scale-95 transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 truncate"
                     >
                         {t('guessYear')}
                     </button>
                     <button
                         onClick={() => onStart('monarch')}
-                        className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-3 text-xs sm:text-sm md:text-base bg-blue-600 text-white font-bold rounded-lg sm:rounded-xl hover:bg-blue-500 transform active:scale-95 transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 truncate"
+                        className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-2.5 text-xs sm:text-sm md:text-base bg-blue-600 text-white font-bold rounded-lg sm:rounded-xl hover:bg-blue-500 transform active:scale-95 transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 truncate"
                     >
                         {t('guessSuccessor')}
                     </button>
                 </div>
             </div>
 
-            {/* Hall of fame */}
-            <div className="mt-2.5 sm:mt-5 pt-2 sm:pt-4 border-t border-slate-700/50 flex flex-row items-center justify-center gap-2 animate-fade-in-up animation-delay-600">
-              <span className="text-slate-300 font-bold uppercase tracking-widest text-xs sm:text-sm">Hall of Fame &rarr;</span>
-              <button 
-                onClick={onShowHallOfFame} 
-                className="flex-shrink-0 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 bg-amber-500/10 border border-amber-500/30 rounded-full hover:bg-amber-500/20 hover:text-white transition-all duration-200 focus:outline-none group shadow-md"
-                title="Hall of Fame"
-                aria-label="View Hall of Fame"
-              >
-                <span className="text-lg sm:text-xl group-hover:scale-125 transition-transform">🥇</span>
-              </button>
+            {/* Progress & Hall of Fame Row */}
+            <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-700/50 flex flex-col items-center gap-1.5 animate-fade-in-up animation-delay-600">
+              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+                <button
+                  type="button"
+                  onClick={onShowProgress}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-700/80 border border-slate-600/80 hover:border-amber-400/50 text-slate-200 hover:text-amber-300 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+                >
+                  <BarChart3 size={15} className="text-amber-400" aria-hidden="true" />
+                  <span>{t('yourProgress', 'Your Progress')}</span>
+                </button>
+
+                <button 
+                  type="button"
+                  onClick={onShowHallOfFame} 
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-200 hover:text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+                  title={t('hallOfFame')}
+                  aria-label={t('hallOfFame')}
+                >
+                  <span aria-hidden="true">🥇</span>
+                  <span>{t('hallOfFame')}</span>
+                </button>
+              </div>
+
+              {(progress.totalAnswered > 0 || masteredCount > 0) && (
+                <p className="text-[11px] text-slate-400 tabular-nums">
+                  <span>{t('masteredRulers', 'Mastered')} {masteredCount}/{monarchs.length}</span>
+                  <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
+                  <span>{t('bestStreak', 'Best Streak')} {progress.bestStreak}</span>
+                  <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
+                  <span>{t('gamesPlayed', 'Games')} {progress.gamesPlayed}</span>
+                </p>
+              )}
             </div>
           </div>
 
@@ -338,8 +513,16 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, monarchs, onShowInst
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
-                <div className="flex-grow min-w-0 text-left flex flex-col justify-center">
-                  <h4 className="text-[9px] sm:text-[10px] md:text-xs font-bold text-amber-400 uppercase tracking-widest mb-1">{t('dailyFact') || 'Daily Historical Fact'}</h4>
+                <div className="flex-grow min-w-0 text-start flex flex-col justify-center">
+                  <h4 className="text-[9px] sm:text-[10px] md:text-xs font-bold text-amber-400 uppercase tracking-widest mb-1 flex flex-wrap items-center gap-x-1.5">
+                    <span>{t('dailyFact') || 'Daily Historical Fact'}</span>
+                    {isTodaysSeededFact && (
+                      <>
+                        <span className="text-slate-600 font-normal" aria-hidden="true">·</span>
+                        <span className="text-slate-400 font-medium normal-case tracking-normal">{formattedTodayDate}</span>
+                      </>
+                    )}
+                  </h4>
                   <p className={`text-slate-300 text-[11px] sm:text-xs italic leading-snug sm:leading-relaxed transition-opacity duration-200 ${isRefreshing ? 'opacity-30' : 'opacity-100'}`}>
                     "{displayFactContext}"
                     <span className="inline-block ml-1.5 font-semibold text-slate-400 not-italic whitespace-nowrap">— {displayFactName}</span>

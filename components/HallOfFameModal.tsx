@@ -12,7 +12,7 @@ interface HallOfFameModalProps {
 }
 
 const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ isOpen, onClose }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<GameMode>('year');
   const [timeframe, setTimeframe] = useState<Timeframe>('all');
   const [scores, setScores] = useState<Score[]>([]);
@@ -92,9 +92,9 @@ const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ isOpen, onClose }) =>
           <source src="https://upload.wikimedia.org/wikipedia/commons/transcoded/3/30/La_Marseillaise.ogg/La_Marseillaise.ogg.mp3" type="audio/mpeg" />
         </audio>
         <header className="p-3 sm:p-5 border-b border-slate-700 flex flex-col md:flex-row justify-between items-center gap-2.5 sm:gap-4">
-          <div className="flex-1 text-center md:text-left">
+          <div className="flex-1 text-center md:text-start">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-600 whitespace-nowrap">
-              <span className="text-amber-500 mr-1.5 drop-shadow-sm">🏆</span>{t('hallOfFame')}
+              <span className="text-amber-500 me-1.5 drop-shadow-sm">🏆</span>{t('hallOfFame')}
             </h2>
           </div>
 
@@ -170,17 +170,17 @@ const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ isOpen, onClose }) =>
               </colgroup>
               <thead>
                 <tr className="text-slate-400 text-[10px] sm:text-xs uppercase tracking-wider border-b border-slate-700/50">
-                  <th className="py-2 sm:py-3 px-1 sm:px-2 text-center sm:text-left">{t('rank')}</th>
-                  <th className="py-2 sm:py-3 px-1 sm:px-2 text-left">{t('player')}</th>
+                  <th className="py-2 sm:py-3 px-1 sm:px-2 text-center sm:text-start">{t('rank')}</th>
+                  <th className="py-2 sm:py-3 px-1 sm:px-2 text-start">{t('player')}</th>
                   <th className="py-2 sm:py-3 px-1 sm:px-2 text-center">{t('correct')}</th>
                   <th className="py-2 sm:py-3 px-1 sm:px-2 text-center">{t('timeLeft')}</th>
-                  <th className="py-2 sm:py-3 px-1 sm:px-2 text-center sm:text-right">{t('date')}</th>
+                  <th className="py-2 sm:py-3 px-1 sm:px-2 text-center sm:text-end">{t('date')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-700/30">
                 {scores.map((score, index) => (
                   <tr key={index} className="group hover:bg-slate-700/20 transition-colors">
-                    <td className="py-2 sm:py-3 px-1 sm:px-2 font-bold text-slate-400 text-center sm:text-left text-xs sm:text-sm">
+                    <td className="py-2 sm:py-3 px-1 sm:px-2 font-bold text-slate-400 text-center sm:text-start text-xs sm:text-sm">
                       {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
                     </td>
                     <td className="py-2 sm:py-3 px-1 sm:px-2 text-xs sm:text-sm font-semibold text-white overflow-hidden">
@@ -192,8 +192,8 @@ const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ isOpen, onClose }) =>
                     <td className="py-2 sm:py-3 px-1 sm:px-2 text-center text-yellow-300 font-mono text-xs sm:text-sm whitespace-nowrap">
                       {score.timeLeft}s
                     </td>
-                    <td className="py-2 sm:py-3 px-1 sm:px-2 text-center sm:text-right text-slate-400 font-mono text-[10px] sm:text-xs whitespace-nowrap">
-                      {new Date(score.date).toLocaleDateString()}
+                    <td className="py-2 sm:py-3 px-1 sm:px-2 text-center sm:text-end text-slate-400 font-mono text-[10px] sm:text-xs whitespace-nowrap">
+                      {new Date(score.date).toLocaleDateString(i18n.language || 'en')}
                     </td>
                   </tr>
                 ))}

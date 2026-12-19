@@ -5,7 +5,7 @@ import SearchPopup from './SearchPopup';
 import { HISTORICAL_PERIODS } from '../constants';
 import { FastForward, Rewind, Play, Pause, BookOpen, Crown, Landmark } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { getMonarchName, getMonarchContext } from '../services/contentLocalization';
+import { getMonarchName, getMonarchContext } from '../services/monarchLocalization';
 
 // A simplified card specifically for the review screen carousel following the Lord North example.
 const ReviewMonarchCard: React.FC<{ 
@@ -38,6 +38,7 @@ const ReviewMonarchCard: React.FC<{
                     src={imgSrc}
                     alt={`Portrait of ${displayName}`}
                     className="w-full h-full max-w-full max-h-full object-contain object-center"
+                    loading="lazy"
                     decoding="async"
                     onError={() => {
                         if (retryCount < 2) setRetryCount(c => c + 1);
@@ -55,7 +56,7 @@ const ReviewMonarchCard: React.FC<{
                 </div>
                 
                 <div className="my-2 sm:my-2.5 flex-grow min-h-0 flex items-start overflow-hidden px-1">
-                    <p className="text-xs sm:text-[13px] leading-relaxed text-slate-300 text-left line-clamp-3 sm:line-clamp-4">
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-slate-300 text-start line-clamp-3 sm:line-clamp-4">
                         {displayContext}
                     </p>
                 </div>
@@ -132,7 +133,7 @@ const ReviewScreen: React.FC<{
 
         return monarchs.filter(monarch => {
             const displayName = getMonarchName(monarch, i18n.language);
-            const nameMatch = !nameFilter || displayName.toLowerCase().includes(nameFilter);
+            const nameMatch = !nameFilter || displayName.toLowerCase().includes(nameFilter) || monarch.name.toLowerCase().includes(nameFilter);
             
             const startDateMatch = (startDateFilter === null || isNaN(startDateFilter)) || monarch.reignStart >= startDateFilter;
             const endDateMatch = (endDateFilter === null || isNaN(endDateFilter)) || monarch.reignStart <= endDateFilter;
@@ -240,7 +241,7 @@ const ReviewScreen: React.FC<{
                         </h1>
                         <p className="text-slate-400 text-xs animate-fade-in-up animation-delay-200 mt-1">
                              {isSearching
-                                ? <>{t('foundResults', { count: filteredMonarchs.length })} <span className="text-slate-200">{renderActiveFiltersText()}</span>.</>
+                                ? <>{t(filteredMonarchs.length === 1 ? 'foundResults' : 'foundResultsPlural', { count: filteredMonarchs.length })} <span className="text-slate-200">{renderActiveFiltersText()}</span>.</>
                                 : t('hoverToPause')}
                         </p>
                     </div>
@@ -259,7 +260,7 @@ const ReviewScreen: React.FC<{
                          <button
                             onClick={() => setIsSearchPopupOpen(true)}
                             className="px-3 sm:px-4 py-1.5 text-sm bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 inline-flex items-center gap-2"
-                            aria-label="Open search and filter options"
+                            aria-label={t('advancedSearch')}
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                 <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
@@ -289,6 +290,7 @@ const ReviewScreen: React.FC<{
                 ) : (
                     <div className="w-full flex-1 flex flex-col justify-between items-center py-2 sm:py-4">
                         <div 
+                            dir="ltr"
                             className="w-full flex-1 min-h-0 flex items-center overflow-x-hidden py-2 sm:py-3"
                             onMouseEnter={() => setIsPaused(true)}
                             onMouseLeave={() => setIsPaused(false)}
@@ -312,11 +314,12 @@ const ReviewScreen: React.FC<{
                         </div>
 
                         {/* Carousel Controls */}
-                        <div className="my-2 sm:my-3 mx-auto z-40 flex items-center gap-4 bg-slate-800/95 backdrop-blur-xl px-6 py-2.5 sm:py-3 rounded-full border border-slate-600 shadow-2xl animate-fade-in-up flex-shrink-0">
+                        <div dir="ltr" className="my-2 sm:my-3 mx-auto z-40 flex items-center gap-4 bg-slate-800/95 backdrop-blur-xl px-6 py-2.5 sm:py-3 rounded-full border border-slate-600 shadow-2xl animate-fade-in-up flex-shrink-0">
                             <button 
                                 onClick={handleReverse}
                                 className={`flex items-center gap-1 p-2 rounded-full transition-all ${animationDirection === 'reverse' && speedMultiplier > 1 ? 'text-blue-400 bg-blue-500/10' : 'text-slate-300 hover:text-white hover:bg-slate-700'}`}
-                                title="Rewind"
+                                title={t('rewind')}
+                                aria-label={t('rewind')}
                             >
                                 <Rewind size={18} fill={animationDirection === 'reverse' && speedMultiplier > 1 ? 'currentColor' : 'none'} />
                                 {animationDirection === 'reverse' && speedMultiplier > 1 && (
@@ -327,7 +330,8 @@ const ReviewScreen: React.FC<{
                             <button 
                                 onClick={handlePlayPause}
                                 className="p-3 bg-blue-600 text-white rounded-full hover:bg-blue-500 transition-all transform hover:scale-110 shadow-[0_0_15px_rgba(37,99,235,0.5)]"
-                                title={isPaused ? "Play" : "Pause"}
+                                title={isPaused ? t('play') : t('pause')}
+                                aria-label={isPaused ? t('play') : t('pause')}
                             >
                                 {isPaused ? <Play size={18} fill="white" className="ml-1" /> : <Pause size={18} fill="white" />}
                             </button>
@@ -335,7 +339,8 @@ const ReviewScreen: React.FC<{
                             <button 
                                 onClick={handleForward}
                                 className={`flex items-center gap-1 p-2 rounded-full transition-all ${animationDirection === 'normal' && speedMultiplier > 1 ? 'text-blue-400 bg-blue-500/10' : 'text-slate-300 hover:text-white hover:bg-slate-700'}`}
-                                title="Fast Forward"
+                                title={t('fastForward')}
+                                aria-label={t('fastForward')}
                             >
                                 {animationDirection === 'normal' && speedMultiplier > 1 && (
                                     <span className="text-xs font-bold">{speedMultiplier}x</span>

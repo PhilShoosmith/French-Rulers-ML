@@ -142,7 +142,7 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
     <div className={`w-full mx-auto ${isYearMode ? 'p-2.5 sm:p-4' : 'p-3 sm:p-5'} bg-slate-800/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-slate-700 text-center animate-fade-in-up max-w-lg`}>
       {renderFeedbackContent()}
 
-      <div className={`${isYearMode ? 'mt-1.5 sm:mt-2 p-2' : 'mt-2.5 sm:mt-3 p-2.5'} bg-slate-900/60 border border-slate-700/80 rounded-lg text-left max-h-20 sm:max-h-28 overflow-y-auto custom-scrollbar`}>
+      <div className={`${isYearMode ? 'mt-1.5 sm:mt-2 p-2' : 'mt-2.5 sm:mt-3 p-2.5'} bg-slate-900/60 border border-slate-700/80 rounded-lg text-start max-h-20 sm:max-h-28 overflow-y-auto custom-scrollbar`}>
         <p className="text-[11px] sm:text-xs md:text-sm text-slate-300 leading-snug">
           <span className="font-bold text-amber-400">{t('didYouKnow')}</span> {displayContext}
         </p>
@@ -159,7 +159,7 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
         <button
           onClick={() => onLearnMore(monarch)}
           className="w-full sm:w-auto px-3.5 py-1.5 sm:py-2 bg-green-500 text-slate-950 font-bold rounded-lg hover:bg-green-400 transform active:scale-95 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-green-500/50 flex items-center justify-center gap-1.5 text-xs sm:text-sm"
-          aria-label={`Learn more about ${getMonarchName(monarch)}`}
+          aria-label={`${t('learnMore')}: ${getMonarchName(monarch)}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
             <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z" />
@@ -174,16 +174,16 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
                 ? 'bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 border-blue-500/40'
                 : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border-amber-500/40'
             }`}
-            aria-label={`View ${monarch.house === 'Republic' ? 'career path' : 'family tree'} of ${getMonarchName(monarch)}`}
+            aria-label={`${monarch.house === 'Republic' ? t('presidentialCareer') : t('familyTree')}: ${getMonarchName(monarch)}`}
           >
             <span>{monarch.house === 'Republic' ? '🏛️' : '👑'}</span>
-            <span className="truncate">{monarch.house === 'Republic' ? 'Career' : t('familyTree')}</span>
+            <span className="truncate">{monarch.house === 'Republic' ? t('careerShort') : t('familyTree')}</span>
           </button>
         )}
         <button
           onClick={onStop}
           className="w-full sm:w-auto px-3 py-1.5 sm:py-2 bg-red-700/90 text-white font-semibold rounded-lg hover:bg-red-800 transform active:scale-95 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-red-500/50 flex items-center justify-center gap-1 text-xs sm:text-sm"
-          aria-label="Stop game and return to start screen"
+          aria-label={t('stopGame')}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.293 6.293a1 1 0 011.414 0L12 7.586l1.293-1.293a1 1 0 111.414 1.414L13.414 9l1.293 1.293a1 1 0 01-1.414 1.414L12 10.414l-1.293 1.293a1 1 0 01-1.414-1.414L10.586 9 9.293 7.707a1 1 0 010-1.414z" clipRule="evenodd" />
