@@ -350,13 +350,13 @@ const StartScreen: React.FC<StartScreenProps> = ({
                   id="era-select"
                   value={era}
                   onChange={(e) => onEraChange(e.target.value as EraFilter)}
-                  className="w-full bg-slate-900/80 border border-slate-600/80 hover:border-slate-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-slate-100 font-medium focus:outline-none focus:border-blue-400 transition-colors"
+                  className="w-full bg-blue-600 hover:bg-blue-500 border border-blue-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white font-semibold shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors cursor-pointer"
                 >
-                  <option value="all" className="bg-slate-900 text-slate-100">
+                  <option value="all" className="bg-blue-600 text-white">
                     {t('allEras', 'All Eras')} ({monarchs.length})
                   </option>
                   {eraOptions.map(opt => (
-                    <option key={opt.name} value={opt.name} className="bg-slate-900 text-slate-100">
+                    <option key={opt.name} value={opt.name} className="bg-blue-600 text-white">
                       {t(`period_${opt.name.replace(' & ', 'And')}`, opt.name)} ({opt.start}–{opt.end} · {opt.count})
                     </option>
                   ))}
