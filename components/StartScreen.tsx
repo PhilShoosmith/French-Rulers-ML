@@ -341,34 +341,38 @@ const StartScreen: React.FC<StartScreenProps> = ({
               {t('subtitle')}
             </p>
             
-            {/* Compact Era Setup Bar */}
-            <div className="mt-2 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-700/60 flex flex-col gap-2 animate-fade-in-up animation-delay-300">
-              <div className="w-full max-w-sm mx-auto">
-                {/* Era Selector */}
-                <label htmlFor="era-select" className="sr-only">{t('eraFilter', 'Historical Era')}</label>
-                <select
-                  id="era-select"
-                  value={era}
-                  onChange={(e) => onEraChange(e.target.value as EraFilter)}
-                  className="w-full bg-blue-600 hover:bg-blue-500 border border-blue-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white font-semibold shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors cursor-pointer"
-                >
-                  <option value="all" className="bg-blue-600 text-white">
-                    {t('allEras', 'All Eras')} ({monarchs.length})
-                  </option>
-                  {eraOptions.map(opt => (
-                    <option key={opt.name} value={opt.name} className="bg-blue-600 text-white">
-                      {t(`period_${opt.name.replace(' & ', 'And')}`, opt.name)} ({opt.start}–{opt.end} · {opt.count})
+            {/* Column Titles & Era Dropdown Row (above the separator line) */}
+            <div className="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-700/40 grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 items-start animate-fade-in-up animation-delay-300">
+              <div className="flex flex-col items-center">
+                <h3 className="text-amber-400 font-bold uppercase tracking-widest text-[10px] sm:text-xs md:text-sm">{t('learn')}</h3>
+              </div>
+              <div className="flex flex-col items-center gap-1.5 w-full">
+                <h3 className="text-blue-400 font-bold uppercase tracking-widest text-[10px] sm:text-xs md:text-sm">{t('play')}</h3>
+                <div className="w-full">
+                  <label htmlFor="era-select" className="sr-only">{t('eraFilter', 'Historical Era')}</label>
+                  <select
+                    id="era-select"
+                    value={era}
+                    onChange={(e) => onEraChange(e.target.value as EraFilter)}
+                    className="w-full bg-blue-600 hover:bg-blue-500 border border-blue-500 rounded-lg px-2 py-1.5 text-[11px] sm:text-xs md:text-sm text-white font-semibold shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors cursor-pointer truncate"
+                  >
+                    <option value="all" className="bg-blue-600 text-white">
+                      {t('allEras', 'All Eras')} ({monarchs.length})
                     </option>
-                  ))}
-                </select>
+                    {eraOptions.map(opt => (
+                      <option key={opt.name} value={opt.name} className="bg-blue-600 text-white">
+                        {t(`period_${opt.name.replace(' & ', 'And')}`, opt.name)} ({opt.start}–{opt.end} · {opt.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
-            {/* 2-column layout on both mobile and desktop to minimize height */}
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 mt-2.5 sm:mt-3.5 animate-fade-in-up animation-delay-400">
+            {/* 2-column button layout below the separator line */}
+            <div className="mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-700/60 grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 animate-fade-in-up animation-delay-400">
                 {/* Column 1: Learning/Info */}
                 <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 flex-1">
-                    <h3 className="text-amber-400 font-bold uppercase tracking-widest text-[10px] sm:text-xs md:text-sm mb-0.5">{t('learn')}</h3>
                     <button
                       onClick={onShowInstructions}
                       className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-2.5 text-xs sm:text-sm md:text-base bg-yellow-400 text-slate-900 font-bold rounded-lg sm:rounded-xl hover:bg-yellow-300 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-400/50 border border-yellow-500 active:scale-95 truncate"
@@ -394,7 +398,6 @@ const StartScreen: React.FC<StartScreenProps> = ({
 
                 {/* Column 2: Play Modes */}
                 <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 flex-1">
-                    <h3 className="text-blue-400 font-bold uppercase tracking-widest text-[10px] sm:text-xs md:text-sm mb-0.5">{t('play')}</h3>
                     <button
                         onClick={() => onStart('ruler')}
                         className="w-full px-2 py-1.5 sm:px-4 sm:py-2 md:px-6 md:py-2.5 text-xs sm:text-sm md:text-base bg-blue-600 text-white font-bold rounded-lg sm:rounded-xl hover:bg-blue-500 transform active:scale-95 transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 truncate"
