@@ -357,7 +357,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
                     className="w-full bg-blue-600 hover:bg-blue-500 border border-blue-500 rounded-lg px-2 py-1.5 text-[11px] sm:text-xs md:text-sm text-white font-semibold shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors cursor-pointer truncate"
                   >
                     <option value="all" className="bg-blue-600 text-white">
-                      {t('allEras', 'All Eras')} ({monarchs.length})
+                      {t('allEras', 'All Eras')} (420 - {t('present', 'Present').replace(/^./, c => c.toUpperCase())} : {monarchs.length})
                     </option>
                     {eraOptions.map(opt => (
                       <option key={opt.name} value={opt.name} className="bg-blue-600 text-white">
