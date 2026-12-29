@@ -1,5 +1,5 @@
 
-import React, { useRef } from 'react';
+import React from 'react';
 import { Monarch } from '../types';
 import HouseIcon from './HouseIcon';
 import CoatOfArms from './CoatOfArms';
@@ -8,9 +8,6 @@ import { useTranslation } from 'react-i18next';
 interface MonarchCardProps {
   monarch: Monarch;
   showReign: boolean;
-  isAdmin?: boolean;
-  onPortraitUpload?: (monarchId: number, newImageUrl: string) => void;
-  stagedPortraitUrl?: string;
   compact?: boolean;
   hideName?: boolean;
 }
@@ -43,13 +40,12 @@ const getHouseStyles = (house: string): { badge: string; cardHover: string; } =>
   }
 };
 
-const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, onPortraitUpload, stagedPortraitUrl, compact = false, hideName = false }) => {
+const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, compact = false, hideName = false }) => {
   const { t, i18n } = useTranslation();
-  const portraitFileInputRef = useRef<HTMLInputElement>(null);
   const [retryCount, setRetryCount] = React.useState(0);
   const [imageFailed, setImageFailed] = React.useState(false);
 
-  const rawImageUrl = stagedPortraitUrl || monarch?.imageUrl || '';
+  const rawImageUrl = monarch?.imageUrl || '';
 
   React.useEffect(() => {
     setRetryCount(0);
@@ -60,24 +56,6 @@ const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, 
   if (!monarch) {
     return null;
   }
-
-  const handleUploadClick = () => {
-    portraitFileInputRef.current?.click();
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && onPortraitUpload && monarch) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result;
-        if (typeof result === 'string') {
-          onPortraitUpload(monarch.id, result);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   const { name, nameFr, nameJa, nameZh, nameEs, title, titleFr, titleJa, titleZh, titleEs, house, reignStart, reignEnd } = monarch;
   
@@ -132,33 +110,6 @@ const MonarchCard: React.FC<MonarchCardProps> = ({ monarch, showReign, isAdmin, 
             />
           ) : (
             <span className="text-slate-400 text-[10px] sm:text-xs text-center px-1">{t('portraitNotAvailable')}</span>
-          )}
-          {stagedPortraitUrl && (
-            <div className="absolute top-1 right-1 text-[9px] sm:text-xs px-1.5 py-0.5 bg-yellow-400 text-yellow-900 font-bold rounded-full shadow-lg pointer-events-none">
-              {t('pending')}
-            </div>
-          )}
-          {isAdmin && (
-            <>
-              <div
-                className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center cursor-pointer"
-                onClick={(e) => { e.stopPropagation(); handleUploadClick(); }}
-                role="button"
-                aria-label="Change monarch portrait"
-              >
-                <div className="text-center text-white p-1">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-8 sm:w-8 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                  <p className="mt-0.5 font-semibold text-[9px] sm:text-xs">Change Portrait</p>
-                </div>
-              </div>
-              <input
-                type="file"
-                ref={portraitFileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-                accept="image/*"
-              />
-            </>
           )}
         </div>
       </div>

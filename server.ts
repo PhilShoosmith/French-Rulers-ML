@@ -78,7 +78,7 @@ async function startServer() {
     }));
     // Support React router (never fall back to index.html for missing asset paths)
     app.get("*all", (req, res) => {
-      if (req.path.startsWith("/portraits/") || req.path.startsWith("/emblems/") || req.path.startsWith("/assets/")) {
+      if (req.path.startsWith("/portraits/") || req.path.startsWith("/emblems/") || req.path.startsWith("/assets/") || req.path.startsWith("/audio/")) {
         return res.status(404).end();
       }
       res.sendFile(path.join(distPath, "index.html"));

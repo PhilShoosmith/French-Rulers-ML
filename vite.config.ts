@@ -1,10 +1,92 @@
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
+const DEV_HMR_MOCK_SCRIPT = `
+      // Mock Vite HMR WebSocket in cloud container dev environment to prevent connection failures
+      (function() {
+        var OrigWebSocket = window.WebSocket;
+        if (OrigWebSocket) {
+          window.WebSocket = function(url, protocols) {
+            var isViteHmr = (Array.isArray(protocols) && protocols.indexOf('vite-hmr') !== -1) ||
+                            protocols === 'vite-hmr' ||
+                            (typeof url === 'string' && (url.indexOf('token=') !== -1 || url.indexOf('/@vite') !== -1));
+            if (isViteHmr) {
+              var listeners = {};
+              return {
+                CONNECTING: 0,
+                OPEN: 1,
+                CLOSING: 2,
+                CLOSED: 3,
+                readyState: 1,
+                bufferedAmount: 0,
+                extensions: '',
+                protocol: 'vite-hmr',
+                url: String(url),
+                binaryType: 'blob',
+                send: function() {},
+                close: function() {},
+                addEventListener: function(type, fn) {
+                  listeners[type] = listeners[type] || [];
+                  listeners[type].push(fn);
+                },
+                removeEventListener: function(type, fn) {
+                  if (!listeners[type]) return;
+                  listeners[type] = listeners[type].filter(function(f) { return f !== fn; });
+                },
+                dispatchEvent: function() { return true; },
+                onopen: null,
+                onmessage: null,
+                onerror: null,
+                onclose: null
+              };
+            }
+            return new OrigWebSocket(url, protocols);
+          };
+          window.WebSocket.prototype = OrigWebSocket.prototype;
+          window.WebSocket.CONNECTING = 0;
+          window.WebSocket.OPEN = 1;
+          window.WebSocket.CLOSING = 2;
+          window.WebSocket.CLOSED = 3;
+        }
+
+        window.addEventListener('unhandledrejection', function(event) {
+          if (event.reason && (
+            (event.reason.message && event.reason.message.indexOf('WebSocket') !== -1) ||
+            (event.reason.stack && event.reason.stack.indexOf('@vite/client') !== -1)
+          )) {
+            if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+            if (event.preventDefault) event.preventDefault();
+          }
+        }, true);
+
+        window.addEventListener('error', function(event) {
+          if ((event.message && event.message.indexOf('WebSocket') !== -1) ||
+              (event.filename && event.filename.indexOf('@vite/client') !== -1)) {
+            if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+            if (event.preventDefault) event.preventDefault();
+          }
+        }, true);
+      })();
+`;
+
+const devHmrMockPlugin = (): Plugin => ({
+  name: 'dev-hmr-websocket-mock',
+  apply: 'serve',
+  transformIndexHtml() {
+    return [
+      {
+        tag: 'script',
+        children: DEV_HMR_MOCK_SCRIPT,
+        injectTo: 'head-prepend',
+      },
+    ];
+  },
+});
+
+export default defineConfig(() => {
     return {
       server: {
         port: 3000,
@@ -12,6 +94,8 @@ export default defineConfig(({ mode }) => {
         hmr: false,
       },
       plugins: [
+        devHmrMockPlugin(),
+        tailwindcss(),
         react(),
         VitePWA({
           registerType: 'autoUpdate',

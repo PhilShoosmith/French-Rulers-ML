@@ -84,13 +84,12 @@ const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ isOpen, onClose }) =>
         className="bg-slate-800 border border-slate-700 rounded-xl sm:rounded-2xl shadow-2xl max-w-3xl w-full max-h-[94vh] sm:max-h-[90vh] flex flex-col animate-scale-in overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
-        <audio 
-          ref={audioRef} 
-          loop 
-        >
-          <source src="https://upload.wikimedia.org/wikipedia/commons/3/30/La_Marseillaise.ogg" type="audio/ogg" />
-          <source src="https://upload.wikimedia.org/wikipedia/commons/transcoded/3/30/La_Marseillaise.ogg/La_Marseillaise.ogg.mp3" type="audio/mpeg" />
-        </audio>
+        <audio
+          ref={audioRef}
+          src="/audio/la-marseillaise.mp3"
+          loop
+          preload="auto"
+        />
         <header className="p-3 sm:p-5 border-b border-slate-700 flex flex-col md:flex-row justify-between items-center gap-2.5 sm:gap-4">
           <div className="flex-1 text-center md:text-start">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-600 whitespace-nowrap">

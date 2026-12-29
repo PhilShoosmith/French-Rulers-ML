@@ -13,7 +13,6 @@ interface ScoreboardProps {
   timeLeft: number;
   roundDuration?: number;
   streak?: number;
-  isAdmin: boolean;
 }
 
 const Scoreboard: React.FC<ScoreboardProps> = ({
@@ -24,7 +23,6 @@ const Scoreboard: React.FC<ScoreboardProps> = ({
   timeLeft,
   roundDuration = ROUND_DURATION_SECONDS,
   streak = 0,
-  isAdmin,
 }) => {
   const { t } = useTranslation();
   const [isMuted, setIsMuted] = useState(audioService.isMuted());
@@ -48,40 +46,36 @@ const Scoreboard: React.FC<ScoreboardProps> = ({
 
   const renderTimer = (sizeClass: string = "text-xl") => (
     <div className="flex justify-center items-center">
-      {isAdmin ? (
-         <div className="text-4xl font-bold text-cyan-400">∞</div>
-      ) : (
-          <div className="relative flex items-center justify-center">
-              <svg
-                  height={radius * 2}
-                  width={radius * 2}
-                  className="transform -rotate-90 drop-shadow-md"
-              >
-                  <circle
-                      stroke="rgba(255, 255, 255, 0.1)"
-                      strokeWidth={stroke}
-                      fill="transparent"
-                      r={normalizedRadius}
-                      cx={radius}
-                      cy={radius}
-                  />
-                  <circle
-                      className={`transition-[stroke-dashoffset] duration-1000 ease-linear ${strokeColor}`}
-                      strokeWidth={stroke}
-                      strokeDasharray={circumference + ' ' + circumference}
-                      style={{ strokeDashoffset }}
-                      strokeLinecap="round"
-                      fill="transparent"
-                      r={normalizedRadius}
-                      cx={radius}
-                      cy={radius}
-                  />
-              </svg>
-              <div className={`absolute font-bold tabular-nums ${sizeClass} ${timerColor} ${isLowTime ? 'animate-pulse' : ''}`}>
-                  {timeLeft}
-              </div>
-          </div>
-      )}
+      <div className="relative flex items-center justify-center">
+        <svg
+          height={radius * 2}
+          width={radius * 2}
+          className="transform -rotate-90 drop-shadow-md"
+        >
+          <circle
+            stroke="rgba(255, 255, 255, 0.1)"
+            strokeWidth={stroke}
+            fill="transparent"
+            r={normalizedRadius}
+            cx={radius}
+            cy={radius}
+          />
+          <circle
+            className={`transition-[stroke-dashoffset] duration-1000 ease-linear ${strokeColor}`}
+            strokeWidth={stroke}
+            strokeDasharray={circumference + ' ' + circumference}
+            style={{ strokeDashoffset }}
+            strokeLinecap="round"
+            fill="transparent"
+            r={normalizedRadius}
+            cx={radius}
+            cy={radius}
+          />
+        </svg>
+        <div className={`absolute font-bold tabular-nums ${sizeClass} ${timerColor} ${isLowTime ? 'animate-pulse' : ''}`}>
+          {timeLeft}
+        </div>
+      </div>
     </div>
   );
 

@@ -74,33 +74,6 @@ const DynamicBackground: React.FC<{ period: (typeof HISTORICAL_PERIODS)[0] | nul
   );
 };
 
-
-const parseMonarchsFromFile = (content: string): Monarch[] | null => {
-  try {
-    // Find the array declaration using a regular expression
-    const regex = /export const allMonarchs: Monarch\[\] = (\[[\s\S]*?\]);/;
-    const match = content.match(regex);
-    if (!match || !match[1]) {
-      console.error("Could not find monarch data in the file.");
-      return null;
-    }
-    const arrayString = match[1];
-    
-    // Use 'new Function' to safely parse the JavaScript array string
-    const parsedData: Monarch[] = new Function(`return ${arrayString}`)();
-
-    // Basic validation of the parsed data structure
-    if (!Array.isArray(parsedData) || (parsedData.length > 0 && (!('id' in parsedData[0]) || !('name' in parsedData[0])))) {
-      console.error("Parsed data is not in the expected Monarch[] format.");
-      return null;
-    }
-    return parsedData;
-  } catch (error) {
-    console.error("Error parsing monarch data file:", error);
-    return null;
-  }
-};
-
 import { useTranslation } from 'react-i18next';
 
 const InstructionsModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
@@ -209,7 +182,7 @@ const App: React.FC = () => {
   const [playerProgress, setPlayerProgress] = useState<PlayerProgress>(() => loadPlayerProgress());
   const [difficulty, setDifficulty] = useState<Difficulty>(() => loadPlayerProgress().lastDifficulty);
   const [era, setEra] = useState<EraFilter>(() => loadPlayerProgress().lastEra);
-  const [allMonarchsData, setAllMonarchsData] = useState<Monarch[]>(allMonarchs);
+  const [allMonarchsData] = useState<Monarch[]>(allMonarchs);
   const [gameMonarchIds, setGameMonarchIds] = useState<number[]>([]);
   
   const [currentRound, setCurrentRound] = useState<number>(0);
@@ -225,10 +198,7 @@ const App: React.FC = () => {
   const activeDifficulty = DIFFICULTY_CONFIGS[difficulty];
   const [timeLeft, setTimeLeft] = useState<number>(DIFFICULTY_CONFIGS.standard.roundDuration);
   const [typedYear, setTypedYear] = useState<string>('');
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
-  const [adminViewIndex, setAdminViewIndex] = useState<number>(0);
   const timerIdRef = useRef<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const timeLeftRef = useRef<number>(timeLeft);
   const scoreRef = useRef<number>(score);
   const cumulativeTimeLeftRef = useRef<number>(cumulativeTimeLeft);
@@ -314,10 +284,6 @@ const App: React.FC = () => {
     };
   }, [gameState]);
 
-  const [stagedPortraitChanges, setStagedPortraitChanges] = useState<Record<number, string>>({});
-  const [saveMessage, setSaveMessage] = useState<string>('');
-  const [uploadMessage, setUploadMessage] = useState<string>('');
-  
   // Modal states
   const [isRagModalOpen, setIsRagModalOpen] = useState<boolean>(false);
   const [isInstructionsOpen, setIsInstructionsOpen] = useState<boolean>(false);
@@ -440,14 +406,12 @@ const App: React.FC = () => {
       audioService.playIncorrectSound();
     }
 
-    if (!isAdmin) {
-      const outcome = recordRoundOutcome(monarchId, isCorrect);
-      setPlayerProgress(outcome.progress);
-      if (outcome.newlyMastered) {
-        setNewlyMasteredCount(prev => prev + 1);
-      }
+    const outcome = recordRoundOutcome(monarchId, isCorrect);
+    setPlayerProgress(outcome.progress);
+    if (outcome.newlyMastered) {
+      setNewlyMasteredCount(prev => prev + 1);
     }
-  }, [isAdmin]);
+  }, []);
 
   const handleYearGuess = useCallback((guessedYear: number) => {
     const activeMonarch = monarchs[currentRound];
@@ -536,7 +500,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const duration = activeDifficulty.roundDuration;
-    if (gameState === 'playing' && !isAdmin) {
+    if (gameState === 'playing') {
       setTimeLeft(duration);
       audioService.resumeAudio();
       audioService.startTimer(duration);
@@ -561,16 +525,13 @@ const App: React.FC = () => {
     } else {
       clearTimer();
       audioService.stopTimer();
-      if (gameState === 'playing') {
-        setTimeLeft(duration);
-      }
     }
 
     return () => {
       clearTimer();
       audioService.stopTimer();
     };
-  }, [gameState, currentRound, isAdmin, gameMode, activeDifficulty.roundDuration, handleYearGuess, handleMonarchGuess, handleRulerGuess, clearTimer]);
+  }, [gameState, currentRound, gameMode, activeDifficulty.roundDuration, handleYearGuess, handleMonarchGuess, handleRulerGuess, clearTimer]);
 
   const totalRoundsInGame = monarchs.length || ROUNDS_PER_GAME;
 
@@ -584,22 +545,20 @@ const App: React.FC = () => {
       setGameState('playing');
       window.scrollTo(0, 0);
     } else {
-      if (!isAdmin) {
-        const completion = recordGameCompletion(
-          gameMode,
-          scoreRef.current,
-          totalRoundsInGame,
-          cumulativeTimeLeftRef.current,
-          difficulty,
-          era
-        );
-        setPlayerProgress(completion.progress);
-        setIsNewPersonalBest(completion.isNewPersonalBest);
-      }
+      const completion = recordGameCompletion(
+        gameMode,
+        scoreRef.current,
+        totalRoundsInGame,
+        cumulativeTimeLeftRef.current,
+        difficulty,
+        era
+      );
+      setPlayerProgress(completion.progress);
+      setIsNewPersonalBest(completion.isNewPersonalBest);
       setGameState('end');
       window.scrollTo(0, 0);
     }
-  }, [currentRound, totalRoundsInGame, isAdmin, gameMode, difficulty, era]);
+  }, [currentRound, totalRoundsInGame, gameMode, difficulty, era]);
 
   const handleStopGame = useCallback(() => {
     clearTimer();
@@ -611,134 +570,11 @@ const App: React.FC = () => {
     e.preventDefault();
     if (gameState === 'feedback' || !typedYear.trim()) return;
 
-    if (typedYear === '568082') {
-      setIsAdmin(true);
-      const currentMonarchInGame = monarchs[currentRound];
-      if (currentMonarchInGame) {
-        const indexInAll = allMonarchsData.findIndex(m => m.id === currentMonarchInGame.id);
-        setAdminViewIndex(indexInAll >= 0 ? indexInAll : 0);
-      } else {
-        setAdminViewIndex(0);
-      }
-      setTypedYear('');
-      return;
-    }
-
-    if (typedYear === '000000') {
-      setIsAdmin(false);
-      setTypedYear('');
-      return;
-    }
-    
     const year = parseInt(typedYear, 10);
     if (!isNaN(year)) {
       handleYearGuess(year);
     }
   };
-
-  const handleAdminViewChange = useCallback((newIndexValue: string) => {
-    const newIndex = parseInt(newIndexValue, 10);
-    if (isNaN(newIndex)) return;
-
-    setAdminViewIndex(newIndex);
-    setLastGuess(null);
-    setTypedYear('');
-    setSaveMessage('');
-    if (gameState === 'start' || gameState === 'end') {
-        setGameState('playing');
-    }
-  }, [gameState]);
-  
-  const handleAdminNav = useCallback((direction: 'next' | 'prev') => {
-    if (!isAdmin) return;
-    setAdminViewIndex(prevIndex => (direction === 'next' ? (prevIndex + 1) % allMonarchsData.length : (prevIndex - 1 + allMonarchsData.length) % allMonarchsData.length));
-    setLastGuess(null);
-    setTypedYear('');
-    setSaveMessage('');
-    if (gameState === 'start' || gameState === 'end') {
-        setGameState('playing');
-    }
-  }, [isAdmin, gameState, allMonarchsData]);
-
-  const handlePortraitUpload = useCallback((monarchId: number, newImageUrl: string) => {
-    if (!isAdmin) return;
-    setStagedPortraitChanges(prev => ({ ...prev, [monarchId]: newImageUrl }));
-  }, [isAdmin]);
-
-  const handleSaveChanges = useCallback(() => {
-    const changesExist = Object.keys(stagedPortraitChanges).length > 0;
-    if (!isAdmin || !changesExist) return;
-    
-    const updatedMonarchsData = allMonarchsData.map(monarch => {
-      const updatedMonarch = { ...monarch };
-      if (stagedPortraitChanges[monarch.id]) {
-        updatedMonarch.imageUrl = stagedPortraitChanges[monarch.id];
-      }
-      return updatedMonarch;
-    });
-
-    const fileContent = `import { Monarch } from '../types';
-import { ROUNDS_PER_GAME } from '../constants';
-
-// This file can be updated via the in-game admin panel.
-export const allMonarchs: Monarch[] = ${JSON.stringify(updatedMonarchsData, null, 2)};
-
-export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
-  const shuffled = [...sourceMonarchs].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, ROUNDS_PER_GAME);
-};`;
-
-    const blob = new Blob([fileContent], { type: 'application/typescript;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'gameService.ts';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
-    setAllMonarchsData(updatedMonarchsData);
-    setStagedPortraitChanges({});
-    setSaveMessage('File downloaded! Replace services/gameService.ts in your project folder to save changes.');
-    setTimeout(() => setSaveMessage(''), 8000);
-  }, [isAdmin, allMonarchsData, stagedPortraitChanges]);
-
-  const handleDataUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setUploadMessage(`Reading ${file.name}...`);
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const content = e.target?.result as string;
-      if (content) {
-        const parsedMonarchs = parseMonarchsFromFile(content);
-        if (parsedMonarchs) {
-          setAllMonarchsData(parsedMonarchs);
-          setUploadMessage(`Success! Loaded ${parsedMonarchs.length} leaders from ${file.name}. Changes are for the current session only.`);
-          setAdminViewIndex(0); // Reset index to avoid out-of-bounds
-        } else {
-          setUploadMessage(`Failed to parse ${file.name}. Please ensure it's a valid gameService.ts file.`);
-        }
-      } else {
-        setUploadMessage(`File ${file.name} appears to be empty.`);
-      }
-      setTimeout(() => setUploadMessage(''), 8000);
-    };
-    reader.onerror = () => {
-      setUploadMessage(`Error reading file ${file.name}.`);
-      setTimeout(() => setUploadMessage(''), 8000);
-    };
-    reader.readAsText(file);
-
-    // Clear the input value to allow re-uploading the same file
-    event.target.value = '';
-  }, []);
-
-  const handlePreviousMonarch = useCallback(() => handleAdminNav('prev'), [handleAdminNav]);
-  const handleNextMonarch = useCallback(() => handleAdminNav('next'), [handleAdminNav]);
 
   const buildLocalizedFallbackHistory = useCallback((monarch: Monarch, lang: string) => {
     const leaderName = getMonarchName(monarch);
@@ -935,9 +771,8 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
     return HISTORICAL_PERIODS.find(p => monarch.reignStart >= p.start && monarch.reignStart < p.end) || null;
   };
   
-  const currentMonarch = isAdmin ? allMonarchsData[adminViewIndex] : monarchs[currentRound];
+  const currentMonarch = monarchs[currentRound];
   const currentPeriod = useMemo(() => getPeriodForMonarch(currentMonarch), [currentMonarch]);
-  const stagedChangesCount = Object.keys(stagedPortraitChanges).length;
   const correctSuccessor = useMemo(() => {
     if (!currentMonarch) return null;
     const currentMonarchInFullList = allMonarchsData.findIndex(m => m.id === currentMonarch.id);
@@ -1009,41 +844,6 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
         const isYearMode = gameMode === 'year';
         return (
           <div className="w-full max-w-6xl mx-auto px-2 sm:px-4 md:px-6 flex flex-col justify-between h-[100dvh] max-h-[100dvh] overflow-hidden">
-            {isAdmin && (
-              <div className="fixed top-14 right-2 sm:right-4 bg-purple-900/90 p-2 rounded-lg border border-purple-600 z-50 shadow-xl flex flex-col items-center gap-1.5 w-44 text-xs">
-                <p className="font-mono text-xs text-yellow-300">Admin: {currentMonarch.reignStart}</p>
-                 <select
-                  value={adminViewIndex}
-                  onChange={(e) => handleAdminViewChange(e.target.value)}
-                  className="w-full bg-slate-700 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
-                  aria-label="Select monarch to view"
-                >
-                  {allMonarchsData.map((monarch, index) => (
-                    <option key={monarch.id} value={index}>
-                      {getMonarchName(monarch)}
-                    </option>
-                  ))}
-                </select>
-                <div className="flex gap-1.5">
-                  <button onClick={handlePreviousMonarch} className="px-2 py-0.5 text-[10px] bg-slate-700 hover:bg-slate-600 rounded text-slate-200 transition-colors" aria-label="Previous Monarch">&lt; Prev</button>
-                  <button onClick={handleNextMonarch} className="px-2 py-0.5 text-[10px] bg-slate-700 hover:bg-slate-600 rounded text-slate-200 transition-colors" aria-label="Next Monarch">Next &gt;</button>
-                </div>
-
-                {/* Pending Changes */}
-                {stagedChangesCount > 0 && (
-                  <div className="flex flex-col gap-1 w-full mt-1 pt-1 border-t border-purple-700 text-[10px]">
-                    <p className="font-bold text-slate-200 text-center">{stagedChangesCount} pending</p>
-                    <button onClick={handleSaveChanges} className="px-2 py-0.5 bg-green-600 hover:bg-green-500 rounded text-white font-bold transition-colors" aria-label="Download updated data file">Download</button>
-                    <button onClick={() => { setStagedPortraitChanges({}); setSaveMessage(''); }} className="px-2 py-0.5 bg-red-700 hover:bg-red-600 rounded text-slate-200 transition-colors" aria-label="Discard all pending changes">Discard</button>
-                  </div>
-                )}
-                {saveMessage && (
-                  <div className="w-full mt-1 p-1 bg-slate-700 border border-slate-600 rounded text-center text-[10px] text-slate-200">
-                      <p>{saveMessage}</p>
-                  </div>
-                )}
-              </div>
-            )}
             <Scoreboard
               score={score}
               incorrect={incorrectAnswers}
@@ -1052,7 +852,6 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
               timeLeft={timeLeft}
               roundDuration={activeDifficulty.roundDuration}
               streak={gameStreak}
-              isAdmin={isAdmin}
             />
             
             <div className="w-full flex-1 min-h-0 flex flex-col justify-start sm:justify-center items-center py-1 sm:py-2 px-2 sm:px-4 gap-1.5 sm:gap-2.5 overflow-hidden">
@@ -1060,10 +859,7 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
               <div className="w-full max-w-sm sm:max-w-md mx-auto flex justify-center flex-shrink-0">
                 <MonarchCard
                   monarch={currentMonarch}
-                  showReign={gameState === 'feedback' || isAdmin}
-                  isAdmin={isAdmin}
-                  onPortraitUpload={handlePortraitUpload}
-                  stagedPortraitUrl={stagedPortraitChanges[currentMonarch?.id]}
+                  showReign={gameState === 'feedback'}
                   compact={true}
                   hideName={gameMode === 'ruler' && gameState === 'playing'}
                 />
@@ -1135,7 +931,7 @@ export const getGameMonarchs = (sourceMonarchs: Monarch[]): Monarch[] => {
               <div className="w-full flex-shrink-0 px-2 sm:px-4 pb-1 sm:pb-2">
                  <Timeline 
                     onGuess={handleYearGuess} 
-                    disabled={gameState === 'feedback' || isAdmin} 
+                    disabled={gameState === 'feedback'}
                     lastGuess={lastGuess?.type === 'year' ? lastGuess : null} 
                     currentMonarch={currentMonarch}
                     previousMonarchs={previousMonarchs}
