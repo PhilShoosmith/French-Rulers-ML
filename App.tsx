@@ -48,6 +48,63 @@ interface GroundingSource {
   title: string;
 }
 
+interface CachedRagBio {
+  text: string;
+  sources: GroundingSource[];
+  timestamp: number;
+}
+
+const RAG_CACHE_STORAGE_KEY = 'rulers_of_france_rag_cache_v1';
+const RAG_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+const RAG_CACHE_MAX_ENTRIES = 120;
+const ragMemoryCache = new Map<string, CachedRagBio>();
+
+const readClientRagCache = (key: string): CachedRagBio | null => {
+  const inMemory = ragMemoryCache.get(key);
+  if (inMemory) {
+    if (Date.now() - inMemory.timestamp <= RAG_CACHE_TTL_MS) {
+      return inMemory;
+    }
+    ragMemoryCache.delete(key);
+  }
+
+  try {
+    const raw = localStorage.getItem(RAG_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, CachedRagBio>;
+    const entry = parsed[key];
+    if (entry && entry.text && Date.now() - entry.timestamp <= RAG_CACHE_TTL_MS) {
+      ragMemoryCache.set(key, entry);
+      return entry;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+};
+
+const writeClientRagCache = (key: string, text: string, sources: GroundingSource[]) => {
+  if (!text.trim()) return;
+  const entry: CachedRagBio = { text, sources, timestamp: Date.now() };
+  ragMemoryCache.set(key, entry);
+
+  try {
+    const raw = localStorage.getItem(RAG_CACHE_STORAGE_KEY);
+    const parsed = (raw ? JSON.parse(raw) : {}) as Record<string, CachedRagBio>;
+    parsed[key] = entry;
+    const keys = Object.keys(parsed);
+    if (keys.length > RAG_CACHE_MAX_ENTRIES) {
+      keys
+        .sort((a, b) => (parsed[a]?.timestamp ?? 0) - (parsed[b]?.timestamp ?? 0))
+        .slice(0, keys.length - RAG_CACHE_MAX_ENTRIES)
+        .forEach((oldKey) => delete parsed[oldKey]);
+    }
+    localStorage.setItem(RAG_CACHE_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore quota errors
+  }
+};
+
 const periodToGradientMap: { [key: string]: string } = {
   'Merovingian': 'from-fuchsia-900',
   'Carolingian': 'from-teal-800',
@@ -324,6 +381,7 @@ const App: React.FC = () => {
   const [currentRagMonarch, setCurrentRagMonarch] = useState<Monarch | null>(null);
   const [isRagLoading, setIsRagLoading] = useState<boolean>(false);
   const [isTranslatingRag, setIsTranslatingRag] = useState<boolean>(false);
+  const ragAbortControllerRef = useRef<AbortController | null>(null);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
 
   const monarchs = useMemo(() =>
@@ -611,11 +669,35 @@ const App: React.FC = () => {
   }, [getMonarchName, getMonarchTitle, t]);
 
   const fetchLearnMoreHistory = useCallback(async (monarch: Monarch, lang: string, isSwitchingLanguage = false) => {
+    // Cancel any previous in-flight biography stream
+    if (ragAbortControllerRef.current) {
+      ragAbortControllerRef.current.abort();
+      ragAbortControllerRef.current = null;
+    }
+
+    const normalizedLang = ['fr', 'ja', 'zh', 'es', 'hi', 'ar'].includes(lang) ? lang : 'en';
+    const cacheKey = `${monarch.id}:${normalizedLang}`;
+    const leaderName = getMonarchName(monarch);
+    const leaderTitle = getMonarchTitle(monarch) || monarch.title;
+
+    // Instant cache hit (0ms)
+    const cached = readClientRagCache(cacheKey);
+    if (cached) {
+      setRagContent({ title: leaderName, text: cached.text, imageUrl: monarch.imageUrl });
+      setRagSources(cached.sources);
+      setIsRagLoading(false);
+      setIsTranslatingRag(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    ragAbortControllerRef.current = controller;
+
     if (isSwitchingLanguage) {
       setIsTranslatingRag(true);
     } else {
       setIsRagLoading(true);
-      setRagContent({ title: getMonarchName(monarch), text: '', imageUrl: monarch.imageUrl });
+      setRagContent({ title: leaderName, text: '', imageUrl: monarch.imageUrl });
       setRagSources([]);
     }
 
@@ -628,46 +710,122 @@ const App: React.FC = () => {
       hi: 'Hindi (हिन्दी)',
       ar: 'Arabic (العربية)',
     };
-    const targetLanguage = languageNames[lang] || 'English';
-    const leaderName = getMonarchName(monarch);
-    const leaderTitle = getMonarchTitle(monarch) || monarch.title;
-
-    const prompt = `Provide an engaging, informative 3-paragraph historical biography of the French leader ${leaderName} (${monarch.name}, ${leaderTitle}). Detail their rise to power, defining historical achievements and events during their rule, and their lasting legacy in French and world history.
-    CRITICAL REQUIREMENT: Write the entire response strictly and exclusively in ${targetLanguage}. Do not use English words, headings, notes, or introductions. Output strictly natural, fluent ${targetLanguage} paragraphs.`;
+    const targetLanguage = languageNames[normalizedLang] || 'English';
 
     try {
       const response = await fetch('/api/gemini/generate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'text/event-stream, application/json',
         },
-        body: JSON.stringify({ prompt, targetLanguage }),
+        body: JSON.stringify({
+          monarchId: monarch.id,
+          lang: normalizedLang,
+          leaderName,
+          originalName: monarch.name,
+          leaderTitle,
+          reignStart: monarch.reignStart,
+          reignEnd: monarch.reignEnd,
+          targetLanguage,
+          stream: true,
+        }),
+        signal: controller.signal,
       });
 
       if (!response.ok) {
         throw new Error(`Failed to fetch HTTP ${response.status}`);
       }
 
-      const responseData = await response.json();
-      if (!responseData.text || responseData.text.trim().length === 0) {
-        throw new Error('Empty response');
-      }
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('text/event-stream') && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let accumulatedText = '';
+        let latestSources: GroundingSource[] = [];
+        let streamError: string | null = null;
 
-      setRagContent({ title: getMonarchName(monarch), text: responseData.text, imageUrl: monarch.imageUrl });
-      const groundingChunks = responseData.groundingChunks;
-      const sources = (groundingChunks as any[] || [])
-        .map(chunk => chunk.web)
-        .filter((web): web is GroundingSource => !!(web?.uri && web.title));
-      
-      const uniqueSources = Array.from(new Map(sources.map(item => [item.uri, item])).values());
-      setRagSources(uniqueSources);
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const chunks = buffer.split('\n\n');
+          buffer = chunks.pop() || '';
+
+          for (const chunk of chunks) {
+            const dataLine = chunk
+              .split('\n')
+              .find((line) => line.startsWith('data:'));
+            if (!dataLine) continue;
+
+            const rawJson = dataLine.slice(5).trim();
+            if (!rawJson) continue;
+
+            let event: { type?: string; text?: string; sources?: GroundingSource[]; error?: string };
+            try {
+              event = JSON.parse(rawJson);
+            } catch {
+              continue;
+            }
+
+            if (event.type === 'delta' && event.text) {
+              accumulatedText += event.text;
+              setIsRagLoading(false);
+              setIsTranslatingRag(false);
+              setRagContent({ title: leaderName, text: accumulatedText, imageUrl: monarch.imageUrl });
+            } else if (event.type === 'sources' && Array.isArray(event.sources)) {
+              const uniqueSources = Array.from(
+                new Map(event.sources.filter((s) => s?.uri && s?.title).map((item) => [item.uri, item])).values()
+              );
+              latestSources = uniqueSources;
+              setRagSources(uniqueSources);
+            } else if (event.type === 'error') {
+              streamError = event.error || 'Stream error';
+            }
+          }
+        }
+
+        if (controller.signal.aborted) return;
+
+        if (!accumulatedText.trim()) {
+          throw new Error(streamError || 'Empty streamed response');
+        }
+
+        writeClientRagCache(cacheKey, accumulatedText, latestSources);
+      } else {
+        const responseData = await response.json();
+        if (!responseData.text || responseData.text.trim().length === 0) {
+          throw new Error('Empty response');
+        }
+
+        const rawSources: GroundingSource[] = Array.isArray(responseData.sources)
+          ? responseData.sources
+          : (responseData.groundingChunks as any[] || [])
+              .map((chunk) => chunk.web)
+              .filter((web): web is GroundingSource => !!(web?.uri && web.title));
+
+        const uniqueSources = Array.from(new Map(rawSources.map((item) => [item.uri, item])).values());
+
+        if (controller.signal.aborted) return;
+
+        setRagContent({ title: leaderName, text: responseData.text, imageUrl: monarch.imageUrl });
+        setRagSources(uniqueSources);
+        writeClientRagCache(cacheKey, responseData.text, uniqueSources);
+      }
     } catch (error: any) {
+      if (error?.name === 'AbortError' || controller.signal.aborted) {
+        return;
+      }
       console.warn("Using localized fallback historical biography:", error);
-      const fallbackText = buildLocalizedFallbackHistory(monarch, lang);
-      setRagContent({ title: getMonarchName(monarch), text: fallbackText, imageUrl: monarch.imageUrl });
+      const fallbackText = buildLocalizedFallbackHistory(monarch, normalizedLang);
+      setRagContent({ title: leaderName, text: fallbackText, imageUrl: monarch.imageUrl });
     } finally {
-      setIsRagLoading(false);
-      setIsTranslatingRag(false);
+      if (ragAbortControllerRef.current === controller) {
+        ragAbortControllerRef.current = null;
+        setIsRagLoading(false);
+        setIsTranslatingRag(false);
+      }
     }
   }, [getMonarchName, getMonarchTitle, buildLocalizedFallbackHistory]);
 
@@ -685,8 +843,13 @@ const App: React.FC = () => {
   }, [currentRagMonarch, fetchLearnMoreHistory, i18n]);
 
   const closeRagModal = useCallback(() => {
+    if (ragAbortControllerRef.current) {
+      ragAbortControllerRef.current.abort();
+      ragAbortControllerRef.current = null;
+    }
     setIsRagModalOpen(false);
     setIsTranslatingRag(false);
+    setIsRagLoading(false);
   }, []);
 
   const anyModalOpen =

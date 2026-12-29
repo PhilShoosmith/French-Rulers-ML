@@ -11,7 +11,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@google/genai": "0.15.0",
+    "@google/genai": "^2.4.0",
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "firebase": "^12.16.0",

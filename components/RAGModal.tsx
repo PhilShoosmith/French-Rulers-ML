@@ -231,87 +231,84 @@ const RAGModal: React.FC<RAGModalProps> = ({
 
         {/* Modal Scrollable Body */}
         <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-grow space-y-5">
-          {isLoading ? (
-            <div className="flex flex-col justify-center items-center py-16 text-center">
-              <div className="animate-spin rounded-full h-10 w-10 border-2 border-blue-400 border-t-transparent mb-4"></div>
-              <p className="text-base sm:text-lg text-slate-300 font-medium">{t('findingInformation')}</p>
-              <p className="text-xl sm:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 my-2">
-                {leaderDisplayName}
-              </p>
-              <p className="text-slate-400 animate-pulse text-xs sm:text-sm">{t('pleaseWait')}</p>
+          {/* Translating banner */}
+          {isTranslating && (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-900/30 border border-blue-500/40 text-blue-300 text-xs sm:text-sm animate-pulse">
+              <Globe size={15} className="flex-shrink-0 animate-spin" />
+              <span>{t('translatingHistory', { language: currentLangObj.label })}</span>
+            </div>
+          )}
+
+          {/* Main Biography Content */}
+          {isLoading && !content?.text ? (
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-slate-800/40 border border-slate-700/60">
+              <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-400 border-t-transparent flex-shrink-0" />
+              <div className="min-w-0">
+                <p className="text-sm text-slate-200 font-medium">{t('findingInformation')} <span className="text-blue-300 font-semibold">{leaderDisplayName}</span>…</p>
+                <p className="text-xs text-slate-400">{t('pleaseWait')}</p>
+              </div>
             </div>
           ) : (
-            <>
-              {/* Translating banner */}
-              {isTranslating && (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-900/30 border border-blue-500/40 text-blue-300 text-xs sm:text-sm animate-pulse">
-                  <Globe size={15} className="flex-shrink-0 animate-spin" />
-                  <span>{t('translatingHistory', { language: currentLangObj.label })}</span>
-                </div>
+            <div className="text-slate-200 text-sm sm:text-base leading-relaxed space-y-4 font-normal">
+              {content?.text ? (
+                content.text.split('\n').filter(p => p.trim()).map((paragraph, index) => (
+                  <p key={index} className="text-justify leading-relaxed">
+                    {paragraph}
+                  </p>
+                ))
+              ) : (
+                <p className="text-slate-400 italic">{t('loading')}</p>
               )}
+            </div>
+          )}
 
-              {/* Main Biography Content */}
-              <div className="text-slate-200 text-sm sm:text-base leading-relaxed space-y-4 font-normal">
-                {content?.text ? (
-                  content.text.split('\n').filter(p => p.trim()).map((paragraph, index) => (
-                    <p key={index} className="text-justify leading-relaxed">
-                      {paragraph}
-                    </p>
-                  ))
-                ) : (
-                  <p className="text-slate-400 italic">{t('loading')}</p>
-                )}
+          {/* Quick Facts Card (shown immediately) */}
+          {monarch && (
+            <div className="p-3.5 sm:p-4 rounded-xl bg-slate-800/60 border border-slate-700/80">
+              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-400 mb-2.5 flex items-center gap-1.5">
+                <BookOpen size={15} />
+                <span>{t('historicalOverview')}</span>
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+                <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
+                  <span className="text-slate-400 block text-[11px] mb-0.5">{t('reign')}</span>
+                  <span className="font-semibold text-white font-mono">{monarch.reignStart} – {reignEndDisplay}</span>
+                </div>
+                <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
+                  <span className="text-slate-400 block text-[11px] mb-0.5">{t('houseOf', { house: '' }).replace(/:|\s+$/g, '') || t('houseOf', { house: monarch.house })}</span>
+                  <span className="font-semibold text-white truncate block">{leaderDisplayHouse}</span>
+                </div>
+                <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
+                  <span className="text-slate-400 block text-[11px] mb-0.5">{monarch.house === 'Republic' ? t('frenchPresidents') : t('becameMonarchBadge')}</span>
+                  <span className="font-semibold text-white truncate block">{leaderDisplayTitle}</span>
+                </div>
               </div>
+            </div>
+          )}
 
-              {/* Quick Facts Card (100% translated) */}
-              {monarch && (
-                <div className="p-3.5 sm:p-4 rounded-xl bg-slate-800/60 border border-slate-700/80">
-                  <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-400 mb-2.5 flex items-center gap-1.5">
-                    <BookOpen size={15} />
-                    <span>{t('historicalOverview')}</span>
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
-                    <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
-                      <span className="text-slate-400 block text-[11px] mb-0.5">{t('reign')}</span>
-                      <span className="font-semibold text-white font-mono">{monarch.reignStart} – {reignEndDisplay}</span>
-                    </div>
-                    <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
-                      <span className="text-slate-400 block text-[11px] mb-0.5">{t('houseOf', { house: '' }).replace(/:|\s+$/g, '') || t('houseOf', { house: monarch.house })}</span>
-                      <span className="font-semibold text-white truncate block">{leaderDisplayHouse}</span>
-                    </div>
-                    <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
-                      <span className="text-slate-400 block text-[11px] mb-0.5">{monarch.house === 'Republic' ? t('frenchPresidents') : t('becameMonarchBadge')}</span>
-                      <span className="font-semibold text-white truncate block">{leaderDisplayTitle}</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Sources Section */}
-              {allSources.length > 0 && (
-                <div className="pt-4 border-t border-slate-800">
-                  <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300 mb-2.5 flex items-center gap-1.5">
-                    <span>{t('sources')}</span>
-                  </h3>
-                  <ul className="space-y-1.5">
-                    {allSources.map((source, index) => (
-                      <li key={index} className="flex items-center gap-2 text-xs sm:text-sm">
-                        <ExternalLink size={13} className="text-blue-400 flex-shrink-0" />
-                        <a 
-                          href={source.uri} 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          className="text-blue-400 hover:text-blue-300 hover:underline truncate"
-                          title={source.title}
-                        >
-                          {source.title || new URL(source.uri).hostname}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </>
+          {/* Sources Section (Wikipedia shown immediately; live citations stream in) */}
+          {allSources.length > 0 && (
+            <div className="pt-4 border-t border-slate-800">
+              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300 mb-2.5 flex items-center gap-1.5">
+                <span>{t('sources')}</span>
+              </h3>
+              <ul className="space-y-1.5">
+                {allSources.map((source, index) => (
+                  <li key={`${source.uri}-${index}`} className="flex items-center gap-2 text-xs sm:text-sm">
+                    <ExternalLink size={13} className="text-blue-400 flex-shrink-0" />
+                    <a 
+                      href={source.uri} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-blue-400 hover:text-blue-300 hover:underline truncate"
+                      title={source.title}
+                    >
+                      {source.title || new URL(source.uri).hostname}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
 
