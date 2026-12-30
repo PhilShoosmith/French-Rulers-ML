@@ -28,7 +28,7 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
     return m.name;
   };
 
-  const isYearMode = lastGuess.type === 'year';
+  const isCompactMode = lastGuess.type === 'year' || lastGuess.type === 'monarch';
 
   const renderFeedbackContent = () => {
     if (lastGuess.type === 'year') {
@@ -71,8 +71,8 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
       if (timedOut) {
          return (
           <div>
-            <h3 className="text-3xl font-bold text-red-400 mb-2">{t('timesUp')}</h3>
-            <p className="text-slate-300">
+            <h3 className="text-2xl sm:text-3xl font-bold text-red-400 mb-1.5">{t('timesUp')}</h3>
+            <p className="text-sm sm:text-base text-slate-300">
               {t('correctSuccessorWas')} <span className="font-bold text-white">{getMonarchName(correctMonarch)}</span>.
             </p>
           </div>
@@ -81,8 +81,8 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
       if (isCorrect) {
         return (
           <div>
-            <h3 className="text-3xl font-bold text-green-400 mb-2">{t('correctExclaim')}</h3>
-            <p className="text-slate-300">
+            <h3 className="text-2xl sm:text-3xl font-bold text-green-400 mb-1.5">{t('correctExclaim')}</h3>
+            <p className="text-sm sm:text-base text-slate-300">
               {t('correctSuccessorFeedback', { name: getMonarchName(correctMonarch) })}
             </p>
           </div>
@@ -90,8 +90,8 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
       }
       return (
         <div>
-          <h3 className="text-3xl font-bold text-red-400 mb-2">{t('notQuite')}</h3>
-          <p className="text-slate-300">
+          <h3 className="text-2xl sm:text-3xl font-bold text-red-400 mb-1.5">{t('notQuite')}</h3>
+          <p className="text-sm sm:text-base text-slate-300">
             {t('youGuessed')} {getMonarchName(guessedMonarch)}, {t('butCorrectSuccessorWas')} <span className="font-bold text-white">{getMonarchName(correctMonarch)}</span>.
           </p>
         </div>
@@ -139,10 +139,10 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
   const displayContext = i18n.language === 'fr' && monarch.contextFr ? monarch.contextFr : i18n.language === 'ja' && monarch.contextJa ? monarch.contextJa : i18n.language === 'zh' && monarch.contextZh ? monarch.contextZh : i18n.language === 'es' && monarch.contextEs ? monarch.contextEs : i18n.language === 'hi' && monarch.contextHi ? monarch.contextHi : i18n.language === 'ar' && monarch.contextAr ? monarch.contextAr : monarch.context;
 
   return (
-    <div className={`w-full mx-auto ${isYearMode ? 'p-2.5 sm:p-4' : 'p-3 sm:p-5'} bg-slate-800/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-slate-700 text-center animate-fade-in-up max-w-lg`}>
+    <div className={`w-full mx-auto ${isCompactMode ? 'p-2.5 sm:p-4' : 'p-3 sm:p-5'} bg-slate-800/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-slate-700 text-center animate-fade-in-up max-w-lg`}>
       {renderFeedbackContent()}
 
-      <div className={`${isYearMode ? 'mt-1.5 sm:mt-2 p-2' : 'mt-2.5 sm:mt-3 p-2.5'} bg-slate-900/60 border border-slate-700/80 rounded-lg text-start max-h-20 sm:max-h-28 overflow-y-auto custom-scrollbar`}>
+      <div className={`${isCompactMode ? 'mt-1.5 sm:mt-2 p-2' : 'mt-2.5 sm:mt-3 p-2.5'} bg-slate-900/60 border border-slate-700/80 rounded-lg text-start max-h-20 sm:max-h-28 overflow-y-auto custom-scrollbar`}>
         <p className="text-[11px] sm:text-xs md:text-sm text-slate-300 leading-snug">
           <span className="font-bold text-amber-400">{t('didYouKnow')}</span> {displayContext}
         </p>

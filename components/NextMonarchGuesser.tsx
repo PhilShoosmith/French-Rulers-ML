@@ -226,7 +226,7 @@ const NextMonarchGuesser: React.FC<NextMonarchGuesserProps> = ({
           <ul
             ref={listRef}
             role="listbox"
-            className="absolute z-50 left-0 right-0 mt-1 max-h-48 sm:max-h-72 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl divide-y divide-slate-800 custom-scrollbar animate-fade-in"
+            className="absolute z-50 left-0 right-0 mt-1.5 max-h-52 sm:max-h-64 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl divide-y divide-slate-800 custom-scrollbar animate-fade-in"
           >
             {filteredMonarchs.length > 0 ? (
               filteredMonarchs.map((monarch, index) => {

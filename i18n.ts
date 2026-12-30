@@ -1,5 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { applyClientSeo } from './services/seoClient';
+import { extractLangFromPath } from './services/seoData';
 
 const resources = {
   en: {
@@ -2131,10 +2133,22 @@ const SUPPORTED_LANGUAGES = ['en', 'fr', 'ja', 'zh', 'es', 'hi', 'ar'] as const;
 const detectInitialLanguage = (): string => {
   try {
     if (typeof window !== 'undefined') {
+      // 1. Explicit URL path (/fr/, /es/, /ja/, /zh/, /hi/, /ar/)
+      const pathLang = extractLangFromPath(window.location.pathname);
+      if (pathLang && (SUPPORTED_LANGUAGES as readonly string[]).includes(pathLang)) {
+        return pathLang;
+      }
+      // 2. Explicit ?lang= query parameter
+      const queryLang = new URLSearchParams(window.location.search).get('lang')?.toLowerCase().split('-')[0];
+      if (queryLang && (SUPPORTED_LANGUAGES as readonly string[]).includes(queryLang)) {
+        return queryLang;
+      }
+      // 3. Saved user preference
       const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
       if (saved && (SUPPORTED_LANGUAGES as readonly string[]).includes(saved)) {
         return saved;
       }
+      // 4. Browser language
       const browserLang = (window.navigator.language || '').toLowerCase().split('-')[0];
       if ((SUPPORTED_LANGUAGES as readonly string[]).includes(browserLang)) {
         return browserLang;
@@ -2149,7 +2163,7 @@ const detectInitialLanguage = (): string => {
 const applyDocumentDirection = (lang: string) => {
   if (typeof document === 'undefined') return;
   const baseLang = lang.toLowerCase().split('-')[0];
-  document.documentElement.lang = baseLang;
+  document.documentElement.lang = baseLang === 'zh' ? 'zh-Hans' : baseLang;
   document.documentElement.dir = baseLang === 'ar' ? 'rtl' : 'ltr';
 };
 
@@ -2167,9 +2181,11 @@ i18n
   });
 
 applyDocumentDirection(initialLanguage);
+applyClientSeo(initialLanguage, { syncUrl: false });
 
 i18n.on('languageChanged', (lng) => {
   applyDocumentDirection(lng);
+  applyClientSeo(lng, { syncUrl: true });
   try {
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lng);

@@ -1,7 +1,16 @@
 import express from "express";
+import fs from "fs";
 import path from "path";
 import cors from "cors";
 import { GoogleGenAI } from "@google/genai";
+import {
+  SEO_LOCALES,
+  buildRobotsTxt,
+  buildSitemapXml,
+  extractLangFromPath,
+  injectSeoIntoHtml,
+  normalizeSeoLang,
+} from "./services/seoData";
 
 interface BioSource {
   uri: string;
@@ -123,8 +132,46 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  app.set("trust proxy", true);
   app.use(express.json({ limit: "64kb" }));
   app.use(cors());
+
+  const resolveBaseUrl = (req: express.Request): string => {
+    if (process.env.APP_URL && process.env.APP_URL.trim()) {
+      return process.env.APP_URL.trim().replace(/\/+$/, "");
+    }
+    const forwardedProto = req.headers["x-forwarded-proto"];
+    const proto =
+      typeof forwardedProto === "string"
+        ? forwardedProto.split(",")[0].trim()
+        : req.protocol || "https";
+    const forwardedHost = req.headers["x-forwarded-host"];
+    const host =
+      typeof forwardedHost === "string"
+        ? forwardedHost.split(",")[0].trim()
+        : req.get("host") || `localhost:${PORT}`;
+    return `${proto}://${host}`;
+  };
+
+  // SEO endpoints: dynamic sitemap.xml (with bidirectional hreflang) & robots.txt
+  app.get("/sitemap.xml", (req, res) => {
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(buildSitemapXml(resolveBaseUrl(req)));
+  });
+
+  app.get("/robots.txt", (req, res) => {
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(buildRobotsTxt(resolveBaseUrl(req)));
+  });
+
+  // Canonicalize /en and /en/ to / to avoid duplicate content
+  app.get(["/en", "/en/"], (req, res) => {
+    const queryIndex = req.originalUrl.indexOf("?");
+    const search = queryIndex !== -1 ? req.originalUrl.slice(queryIndex) : "";
+    res.redirect(301, `/${search}`);
+  });
 
   // Fast streaming & cached biography endpoint using Gemini Interactions API
   app.post("/api/gemini/generate", async (req, res) => {
@@ -337,19 +384,44 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), "dist");
+    const indexHtmlPath = path.join(distPath, "index.html");
+    const cachedBaseHtml = fs.existsSync(indexHtmlPath)
+      ? fs.readFileSync(indexHtmlPath, "utf-8")
+      : "";
+
     app.use(express.static(distPath, {
+      index: false,
       setHeaders: (res, filePath) => {
         if (filePath.includes(`${path.sep}portraits${path.sep}`)) {
           res.setHeader("Cache-Control", "public, max-age=300, must-revalidate");
         }
       },
     }));
-    // Support React router (never fall back to index.html for missing asset paths)
+
+    // Serve dynamically SEO-injected HTML for all 7 languages (never fall back for missing static assets)
     app.get("*all", (req, res) => {
-      if (req.path.startsWith("/portraits/") || req.path.startsWith("/emblems/") || req.path.startsWith("/assets/") || req.path.startsWith("/audio/")) {
+      if (
+        req.path.startsWith("/portraits/") ||
+        req.path.startsWith("/emblems/") ||
+        req.path.startsWith("/assets/") ||
+        req.path.startsWith("/audio/") ||
+        req.path.startsWith("/images/")
+      ) {
         return res.status(404).end();
       }
-      res.sendFile(path.join(distPath, "index.html"));
+
+      const queryLang = typeof req.query.lang === "string" ? req.query.lang : null;
+      const pathLang = extractLangFromPath(req.path);
+      const lang = normalizeSeoLang(queryLang || pathLang || "en");
+
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Content-Language", SEO_LOCALES[lang].htmlLang);
+      res.setHeader("Vary", "Accept-Language");
+
+      if (cachedBaseHtml) {
+        return res.send(injectSeoIntoHtml(cachedBaseHtml, lang, resolveBaseUrl(req)));
+      }
+      res.sendFile(indexHtmlPath);
     });
   }
 

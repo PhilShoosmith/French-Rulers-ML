@@ -1,8 +1,17 @@
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import {
+  SUPPORTED_SEO_LANGS,
+  buildRobotsTxt,
+  buildSitemapXml,
+  extractLangFromPath,
+  injectSeoIntoHtml,
+  normalizeSeoLang,
+} from './services/seoData';
 
 const DEV_HMR_MOCK_SCRIPT = `
       // Mock Vite HMR WebSocket in cloud container dev environment to prevent connection failures
@@ -86,6 +95,49 @@ const devHmrMockPlugin = (): Plugin => ({
   },
 });
 
+const multilingualSeoPlugin = (): Plugin => ({
+  name: 'multilingual-seo-pages',
+  transformIndexHtml(html, ctx) {
+    let lang = normalizeSeoLang('en');
+    const urlStr = ctx.originalUrl || '';
+    if (urlStr) {
+      const [pathname, search = ''] = urlStr.split('?');
+      const pathLang = extractLangFromPath(pathname);
+      const queryLang = new URLSearchParams(search).get('lang');
+      if (queryLang) {
+        lang = normalizeSeoLang(queryLang);
+      } else if (pathLang) {
+        lang = pathLang;
+      }
+    }
+    const baseUrl = process.env.APP_URL || '';
+    return injectSeoIntoHtml(html, lang, baseUrl);
+  },
+  closeBundle() {
+    const distDir = path.resolve(__dirname, 'dist');
+    const baseIndexPath = path.join(distDir, 'index.html');
+    if (!fs.existsSync(baseIndexPath)) return;
+
+    const baseHtml = fs.readFileSync(baseIndexPath, 'utf-8');
+    const baseUrl = process.env.APP_URL || '';
+
+    // Pre-generate static crawlable HTML entry points for every non-default language
+    for (const lang of SUPPORTED_SEO_LANGS) {
+      if (lang === 'en') {
+        fs.writeFileSync(baseIndexPath, injectSeoIntoHtml(baseHtml, 'en', baseUrl), 'utf-8');
+        continue;
+      }
+      const langDir = path.join(distDir, lang);
+      fs.mkdirSync(langDir, { recursive: true });
+      fs.writeFileSync(path.join(langDir, 'index.html'), injectSeoIntoHtml(baseHtml, lang, baseUrl), 'utf-8');
+    }
+
+    // Generate static sitemap.xml & robots.txt for static/CDN hosting
+    fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(baseUrl), 'utf-8');
+    fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(baseUrl), 'utf-8');
+  },
+});
+
 export default defineConfig(() => {
     return {
       server: {
@@ -95,6 +147,7 @@ export default defineConfig(() => {
       },
       plugins: [
         devHmrMockPlugin(),
+        multilingualSeoPlugin(),
         tailwindcss(),
         react(),
         VitePWA({
@@ -104,7 +157,8 @@ export default defineConfig(() => {
             skipWaiting: true,
             clientsClaim: true,
             cleanupOutdatedCaches: true,
-            globIgnores: ['portraits/**'],
+            globIgnores: ['portraits/**', 'sitemap.xml', 'robots.txt'],
+            navigateFallbackDenylist: [/^\/api\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
             runtimeCaching: [
               {
                 urlPattern: /\/portraits\/.*\.jpg(\?.*)?$/,
@@ -123,22 +177,21 @@ export default defineConfig(() => {
               },
             ],
           },
-          includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'vite.svg'],
+          includeAssets: ['favicon.svg', 'images/og-rulers-of-france.jpg'],
           manifest: {
             name: 'Rulers of France Timeline',
             short_name: 'RulersOfFrance',
-            description: 'A historical guessing game about the rulers of France.',
+            description: 'Test your knowledge of 101 French rulers from Clovis I (420) to today.',
             theme_color: '#0f172a',
+            background_color: '#0f172a',
+            display: 'standalone',
+            start_url: '/',
             icons: [
               {
-                src: 'pwa-192x192.png',
-                sizes: '192x192',
-                type: 'image/png'
-              },
-              {
-                src: 'pwa-512x512.png',
-                sizes: '512x512',
-                type: 'image/png'
+                src: '/favicon.svg',
+                sizes: 'any',
+                type: 'image/svg+xml',
+                purpose: 'any maskable'
               }
             ]
           }

@@ -1005,6 +1005,7 @@ const App: React.FC = () => {
         const totalAnswered = gameState === 'feedback' ? currentRound + 1 : currentRound;
         const incorrectAnswers = Math.max(0, totalAnswered - score);
         const isYearMode = gameMode === 'year';
+        const isMonarchMode = gameMode === 'monarch';
         return (
           <div className="w-full max-w-6xl mx-auto px-2 sm:px-4 md:px-6 flex flex-col justify-between h-[100dvh] max-h-[100dvh] overflow-hidden">
             <Scoreboard
@@ -1017,7 +1018,13 @@ const App: React.FC = () => {
               streak={gameStreak}
             />
             
-            <div className="w-full flex-1 min-h-0 flex flex-col justify-start sm:justify-center items-center py-1 sm:py-2 px-2 sm:px-4 gap-1.5 sm:gap-2.5 overflow-hidden">
+            <div
+              className={`w-full flex-1 min-h-0 flex flex-col justify-start items-center px-2 sm:px-4 ${
+                isMonarchMode
+                  ? 'pt-2 sm:pt-3 pb-4 sm:pb-6 gap-2.5 sm:gap-4 overflow-y-auto overflow-x-hidden custom-scrollbar'
+                  : 'sm:justify-center py-1 sm:py-2 gap-1.5 sm:gap-2.5 overflow-hidden'
+              }`}
+            >
               {/* Photo card ALWAYS at the top of the screen for all 3 game screens */}
               <div className="w-full max-w-sm sm:max-w-md mx-auto flex justify-center flex-shrink-0">
                 <MonarchCard
@@ -1029,7 +1036,11 @@ const App: React.FC = () => {
               </div>
 
               {/* Other information ALWAYS below the photo card */}
-              <div className="w-full max-w-md sm:max-w-xl mx-auto flex flex-col items-center flex-shrink-0">
+              <div
+                className={`w-full mx-auto flex flex-col items-center flex-shrink-0 ${
+                  isMonarchMode ? 'max-w-md sm:max-w-lg pb-2' : 'max-w-md sm:max-w-xl'
+                }`}
+              >
                 {gameState === 'feedback' && lastGuess ? (
                   <Feedback 
                     lastGuess={lastGuess} 
@@ -1066,7 +1077,7 @@ const App: React.FC = () => {
                        </div>
                     )}
                     {gameMode === 'monarch' && (
-                       <div className="p-2.5 sm:p-3.5 bg-slate-800/85 rounded-xl sm:rounded-2xl border border-slate-700/60 shadow-lg animate-fade-in-up w-full">
+                       <div className="relative z-20 p-2.5 sm:p-3.5 bg-slate-800/85 rounded-xl sm:rounded-2xl border border-slate-700/60 shadow-lg animate-fade-in-up w-full">
                         <p className="text-xs sm:text-sm text-slate-300 font-medium mb-1.5 text-center">{t('whoWasSuccessor', { name: getMonarchName(currentMonarch) })}</p>
                          <NextMonarchGuesser 
                            monarchs={allMonarchsData} 
