@@ -28,7 +28,8 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
     return m.name;
   };
 
-  const isCompactMode = lastGuess.type === 'year' || lastGuess.type === 'monarch';
+  const isYearMode = lastGuess.type === 'year';
+  const isMonarchMode = lastGuess.type === 'monarch';
 
   const renderFeedbackContent = () => {
     if (lastGuess.type === 'year') {
@@ -139,16 +140,32 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, monarch, onLearn
   const displayContext = i18n.language === 'fr' && monarch.contextFr ? monarch.contextFr : i18n.language === 'ja' && monarch.contextJa ? monarch.contextJa : i18n.language === 'zh' && monarch.contextZh ? monarch.contextZh : i18n.language === 'es' && monarch.contextEs ? monarch.contextEs : i18n.language === 'hi' && monarch.contextHi ? monarch.contextHi : i18n.language === 'ar' && monarch.contextAr ? monarch.contextAr : monarch.context;
 
   return (
-    <div className={`w-full mx-auto ${isCompactMode ? 'p-2.5 sm:p-4' : 'p-3 sm:p-5'} bg-slate-800/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-slate-700 text-center animate-fade-in-up max-w-lg`}>
+    <div
+      className={`w-full mx-auto ${
+        isMonarchMode
+          ? 'p-3.5 sm:p-5 max-w-xl'
+          : isYearMode
+          ? 'p-2.5 sm:p-4 max-w-lg'
+          : 'p-3 sm:p-5 max-w-lg'
+      } bg-slate-800/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-slate-700 text-center animate-fade-in-up`}
+    >
       {renderFeedbackContent()}
 
-      <div className={`${isCompactMode ? 'mt-1.5 sm:mt-2 p-2' : 'mt-2.5 sm:mt-3 p-2.5'} bg-slate-900/60 border border-slate-700/80 rounded-lg text-start max-h-20 sm:max-h-28 overflow-y-auto custom-scrollbar`}>
-        <p className="text-[11px] sm:text-xs md:text-sm text-slate-300 leading-snug">
+      <div
+        className={`${
+          isMonarchMode
+            ? 'mt-3 sm:mt-3.5 p-3 sm:p-3.5 max-h-40 sm:max-h-52'
+            : isYearMode
+            ? 'mt-1.5 sm:mt-2 p-2 max-h-20 sm:max-h-28'
+            : 'mt-2.5 sm:mt-3 p-2.5 max-h-20 sm:max-h-28'
+        } bg-slate-900/60 border border-slate-700/80 rounded-lg text-start overflow-y-auto custom-scrollbar`}
+      >
+        <p className={`${isMonarchMode ? 'text-xs sm:text-sm leading-relaxed' : 'text-[11px] sm:text-xs md:text-sm leading-snug'} text-slate-300`}>
           <span className="font-bold text-amber-400">{t('didYouKnow')}</span> {displayContext}
         </p>
       </div>
 
-      <div className="mt-2.5 sm:mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center sm:justify-center flex-wrap">
+      <div className={`${isMonarchMode ? 'mt-3.5 sm:mt-4 gap-2 sm:gap-2.5' : 'mt-2.5 sm:mt-4 gap-2'} grid grid-cols-2 sm:flex sm:flex-row sm:items-center sm:justify-center flex-wrap`}>
         <button
           onClick={onNext}
           className="w-full sm:w-auto px-3.5 py-1.5 sm:py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform active:scale-95 transition-all duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-xs sm:text-sm flex items-center justify-center gap-1"

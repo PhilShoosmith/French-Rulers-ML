@@ -1021,24 +1021,29 @@ const App: React.FC = () => {
             <div
               className={`w-full flex-1 min-h-0 flex flex-col justify-start items-center px-2 sm:px-4 ${
                 isMonarchMode
-                  ? 'pt-2 sm:pt-3 pb-4 sm:pb-6 gap-2.5 sm:gap-4 overflow-y-auto overflow-x-hidden custom-scrollbar'
+                  ? 'pt-2.5 sm:pt-4 pb-6 sm:pb-8 gap-3 sm:gap-4 overflow-y-auto overflow-x-hidden custom-scrollbar'
                   : 'sm:justify-center py-1 sm:py-2 gap-1.5 sm:gap-2.5 overflow-hidden'
               }`}
             >
               {/* Photo card ALWAYS at the top of the screen for all 3 game screens */}
-              <div className="w-full max-w-sm sm:max-w-md mx-auto flex justify-center flex-shrink-0">
+              <div
+                className={`w-full ${
+                  isMonarchMode ? 'max-w-md sm:max-w-lg' : 'max-w-sm sm:max-w-md'
+                } mx-auto flex justify-center flex-shrink-0`}
+              >
                 <MonarchCard
                   monarch={currentMonarch}
                   showReign={gameState === 'feedback'}
-                  compact={true}
+                  compact={!isMonarchMode}
+                  size={isMonarchMode ? 'large' : 'compact'}
                   hideName={gameMode === 'ruler' && gameState === 'playing'}
                 />
               </div>
 
-              {/* Other information ALWAYS below the photo card */}
+              {/* Other information ALWAYS centered directly below the photo card */}
               <div
-                className={`w-full mx-auto flex flex-col items-center flex-shrink-0 ${
-                  isMonarchMode ? 'max-w-md sm:max-w-lg pb-2' : 'max-w-md sm:max-w-xl'
+                className={`w-full max-w-md sm:max-w-xl mx-auto flex flex-col items-center flex-shrink-0 ${
+                  isMonarchMode ? 'pb-4' : ''
                 }`}
               >
                 {gameState === 'feedback' && lastGuess ? (
@@ -1077,8 +1082,8 @@ const App: React.FC = () => {
                        </div>
                     )}
                     {gameMode === 'monarch' && (
-                       <div className="relative z-20 p-2.5 sm:p-3.5 bg-slate-800/85 rounded-xl sm:rounded-2xl border border-slate-700/60 shadow-lg animate-fade-in-up w-full">
-                        <p className="text-xs sm:text-sm text-slate-300 font-medium mb-1.5 text-center">{t('whoWasSuccessor', { name: getMonarchName(currentMonarch) })}</p>
+                       <div className="relative z-20 p-3 sm:p-4 bg-slate-800/85 rounded-xl sm:rounded-2xl border border-slate-700/60 shadow-lg animate-fade-in-up w-full">
+                        <p className="text-xs sm:text-sm md:text-base text-slate-200 font-medium mb-2 text-center">{t('whoWasSuccessor', { name: getMonarchName(currentMonarch) })}</p>
                          <NextMonarchGuesser 
                            monarchs={allMonarchsData} 
                            onSubmit={handleMonarchGuess} 
